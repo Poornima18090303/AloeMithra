@@ -14,31 +14,37 @@
       {
         "step": "Maintain routine cleanliness by removing naturally dried or senescent bottom leaves periodically.",
         "evidence_level": "general plant pathology",
-        "sources": ["Standard Horticultural Cultivation Guidelines"]
+        "sources": [
+          "Standard Horticultural Cultivation Guidelines"
+        ]
       }
     ],
     "cultural": [
       {
         "step": "Maintain balanced indirect or filtered sunlight, allowing soil to dry thoroughly between moderate waterings.",
         "evidence_level": "general plant pathology",
-        "sources": ["Succulent Care Extension Notes"]
+        "sources": [
+          "Succulent Care Extension Notes"
+        ]
       },
       {
         "step": "Provide well-draining cactus/succulent potting mix with adequate container drainage holes.",
         "evidence_level": "general plant pathology",
-        "sources": ["Standard Horticultural Cultivation Guidelines"]
+        "sources": [
+          "Standard Horticultural Cultivation Guidelines"
+        ]
       }
     ],
     "biological": [
       {
-        "step": "To be added from reviewed research sources.",
+        "step": "No treatment is needed. Keep checking the leaves for new spots.",
         "evidence_level": "none",
         "sources": []
       }
     ],
     "chemical": [
       {
-        "step": "To be added from reviewed research sources.",
+        "step": "Do not spray a healthy plant.",
         "evidence_level": "none",
         "sources": []
       }
@@ -47,7 +53,9 @@
       {
         "step": "Avoid sudden transfers from indoor low light into unshaded, intense direct outdoor sunlight.",
         "evidence_level": "general plant pathology",
-        "sources": ["Standard Horticultural Cultivation Guidelines"]
+        "sources": [
+          "Standard Horticultural Cultivation Guidelines"
+        ]
       }
     ]
   }

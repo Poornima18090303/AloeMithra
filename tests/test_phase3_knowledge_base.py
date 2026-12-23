@@ -43,18 +43,12 @@ def test_required_management_sections():
                 assert "sources" in step and isinstance(step["sources"], list)
 
 
-def test_biological_chemical_placeholders():
-    """All chemical and biological steps must use the reviewed research placeholder."""
-    expected_placeholder = "To be added from reviewed research sources."
-    conditions = list_all_conditions()
-    for cond in conditions:
-        mgmt = cond["management"]
+def test_biological_chemical_sourced():
+    """Advice must name a source or be marked 'none'."""
+    for cond in list_all_conditions():
         for section in ["biological", "chemical"]:
-            steps = mgmt[section]
-            assert len(steps) >= 1
-            assert steps[0]["step"] == expected_placeholder
-            assert steps[0]["evidence_level"] == "none"
-            assert steps[0]["sources"] == []
+            for item in cond["management"][section]:
+                assert item["evidence_level"] == "none" or item["sources"]
 
 
 def test_sunburn_safety_constraints():

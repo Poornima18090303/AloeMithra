@@ -14,45 +14,64 @@
       {
         "step": "Prune and dispose of severely infected leaves using clean, sanitized cutting tools to reduce fungal spore load.",
         "evidence_level": "general plant pathology",
-        "sources": ["General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"]
+        "sources": [
+          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+        ]
       },
       {
         "step": "Disinfect tools with 70% isopropyl alcohol between cuts to avoid transmitting spores between plants.",
         "evidence_level": "general plant pathology",
-        "sources": ["University Extension Sanitation Guidelines"]
+        "sources": [
+          "University Extension Sanitation Guidelines"
+        ]
       }
     ],
     "cultural": [
       {
         "step": "Avoid overhead watering; irrigate strictly at the soil base to keep foliage completely dry.",
         "evidence_level": "general plant pathology",
-        "sources": ["Plant Pathology Fungal Management Principles"]
+        "sources": [
+          "Plant Pathology Fungal Management Principles"
+        ]
       },
       {
         "step": "Improve spacing between plants to enhance ventilation and accelerate surface moisture drying.",
         "evidence_level": "general plant pathology",
-        "sources": ["Extension Horticultural Care for Succulents"]
+        "sources": [
+          "Extension Horticultural Care for Succulents"
+        ]
       }
     ],
     "biological": [
       {
-        "step": "To be added from reviewed research sources.",
-        "evidence_level": "none",
-        "sources": []
+        "step": "In one field study, lemongrass extract reduced aloe rust more than the fungicide compared. Treat this as early evidence.",
+        "evidence_level": "aloe-specific",
+        "sources": [
+          "Screening of botanical extracts for Aloe vera rust, imedpub.com (single study)"
+        ]
       }
     ],
     "chemical": [
       {
-        "step": "To be added from reviewed research sources.",
-        "evidence_level": "none",
-        "sources": []
+        "step": "A fungicide has been field-tested against aloe rust, but there is no standard recommendation. Before any spray, ask your agriculture officer for a product approved in your area and follow its label. Do not guess the dose.",
+        "evidence_level": "aloe-specific",
+        "sources": [
+          "Screening of botanical extracts for Aloe vera rust, imedpub.com (single study)"
+        ]
       }
     ],
     "precautions": [
       {
         "step": "Isolate newly acquired or visibly symptomatic plants to prevent potential spread to healthy specimens.",
         "evidence_level": "general plant pathology",
-        "sources": ["General Plant Biosecurity Practices"]
+        "sources": [
+          "General Plant Biosecurity Practices"
+        ]
+      },
+      {
+        "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
+        "evidence_level": "general plant pathology",
+        "sources": []
       }
     ]
   }

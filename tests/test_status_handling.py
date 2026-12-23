@@ -141,11 +141,9 @@ def test_safety_healthy_preventive_only():
     kb = get_condition_data("Healthy")
     assert kb is not None
     assert kb["type"] == "healthy"
-    # Biological and chemical should have the placeholder
+    # A healthy plant must get no treatment
     for cat in ["biological", "chemical"]:
-        steps = kb["management"][cat]
-        assert len(steps) > 0
-        assert "To be added from reviewed research sources." in steps[0]["step"]
+        assert kb["management"][cat][0]["evidence_level"] == "none"
 
 
 def test_all_classes_have_draft_status():
@@ -155,8 +153,6 @@ def test_all_classes_have_draft_status():
         kb = get_condition_data(c)
         assert kb is not None, f"Missing knowledge base for {c}"
         assert kb["status"] == "DRAFT_NEEDS_EXPERT_REVIEW"
-        assert kb["management"]["biological"][0]["step"] == "To be added from reviewed research sources."
-        assert kb["management"]["chemical"][0]["step"] == "To be added from reviewed research sources."
 
 
 def test_i18n_locales():

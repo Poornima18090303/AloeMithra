@@ -14,45 +14,64 @@
       {
         "step": "Prune severely spotted individual leaves to halt progressive infection to neighboring foliage.",
         "evidence_level": "general plant pathology",
-        "sources": ["General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"]
+        "sources": [
+          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+        ]
       },
       {
         "step": "Clean and disinfect pruners between each cut with 70% alcohol.",
         "evidence_level": "general plant pathology",
-        "sources": ["University Extension Sanitation Guidelines"]
+        "sources": [
+          "University Extension Sanitation Guidelines"
+        ]
       }
     ],
     "cultural": [
       {
         "step": "Avoid wetting foliage during irrigation; keep leaf surfaces dry.",
         "evidence_level": "general plant pathology",
-        "sources": ["Plant Pathology Fungal Management Principles"]
+        "sources": [
+          "Plant Pathology Fungal Management Principles"
+        ]
       },
       {
         "step": "Position plants where air circulation is active to deter ambient leaf surface humidity.",
         "evidence_level": "general plant pathology",
-        "sources": ["Extension Horticultural Care for Succulents"]
+        "sources": [
+          "Extension Horticultural Care for Succulents"
+        ]
       }
     ],
     "biological": [
       {
-        "step": "To be added from reviewed research sources.",
-        "evidence_level": "none",
-        "sources": []
+        "step": "In field trials, Trichoderma sprays greatly reduced Alternaria leaf spot on aloe. Other causes of leaf spot may respond differently.",
+        "evidence_level": "aloe-specific",
+        "sources": [
+          "Ghosh et al. 2018, PLOS ONE, doi:10.1371/journal.pone.0193720"
+        ]
       }
     ],
     "chemical": [
       {
-        "step": "To be added from reviewed research sources.",
-        "evidence_level": "none",
-        "sources": []
+        "step": "Copper oxychloride slowed this fungus in laboratory tests only, and the authors warn about fungicide hazards. Before any spray, ask your agriculture officer for a product approved in your area and follow its label. Do not guess the dose.",
+        "evidence_level": "aloe-specific",
+        "sources": [
+          "Ghosh et al. 2018, PLOS ONE, doi:10.1371/journal.pone.0193720"
+        ]
       }
     ],
     "precautions": [
       {
         "step": "Ensure adequate spacing between succulent pots to discourage airborne droplet and fungal spore transfer.",
         "evidence_level": "general plant pathology",
-        "sources": ["General Plant Biosecurity Practices"]
+        "sources": [
+          "General Plant Biosecurity Practices"
+        ]
+      },
+      {
+        "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
+        "evidence_level": "general plant pathology",
+        "sources": []
       }
     ]
   }

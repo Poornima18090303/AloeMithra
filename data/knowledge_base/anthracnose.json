@@ -14,36 +14,46 @@
       {
         "step": "Carefully remove and dispose of badly affected leaves to eliminate primary inoculum sources.",
         "evidence_level": "general plant pathology",
-        "sources": ["General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"]
+        "sources": [
+          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+        ]
       },
       {
         "step": "Sterilize shears or knives with rubbing alcohol or a mild bleach solution between prunings.",
         "evidence_level": "general plant pathology",
-        "sources": ["University Extension Sanitation Guidelines"]
+        "sources": [
+          "University Extension Sanitation Guidelines"
+        ]
       }
     ],
     "cultural": [
       {
         "step": "Ensure high air circulation around plants and keep humidity levels moderate in growing spaces.",
         "evidence_level": "general plant pathology",
-        "sources": ["Extension Horticultural Care for Succulents"]
+        "sources": [
+          "Extension Horticultural Care for Succulents"
+        ]
       },
       {
         "step": "Water exclusively from below at the container base; avoid spraying or splashing water onto foliage.",
         "evidence_level": "general plant pathology",
-        "sources": ["Plant Pathology Fungal Management Principles"]
+        "sources": [
+          "Plant Pathology Fungal Management Principles"
+        ]
       }
     ],
     "biological": [
       {
-        "step": "To be added from reviewed research sources.",
-        "evidence_level": "none",
-        "sources": []
+        "step": "Trichoderma asperellum, a helpful fungus, reduced a Colletotrichum leaf disease of aloe in research.",
+        "evidence_level": "aloe-specific",
+        "sources": [
+          "T. asperellum vs Colletotrichum siamense on Aloe vera, Eur J Plant Pathol, doi:10.1007/s10658-025-03001-8"
+        ]
       }
     ],
     "chemical": [
       {
-        "step": "To be added from reviewed research sources.",
+        "step": "Remove infected leaves first. Use a fungicide only on expert advice. Before any spray, ask your agriculture officer for a product approved in your area and follow its label. Do not guess the dose.",
         "evidence_level": "none",
         "sources": []
       }
@@ -52,7 +62,14 @@
       {
         "step": "Do not compost diseased tissue in household compost bins where fungal spores can survive.",
         "evidence_level": "general plant pathology",
-        "sources": ["University Extension Composting Guidelines"]
+        "sources": [
+          "University Extension Composting Guidelines"
+        ]
+      },
+      {
+        "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
+        "evidence_level": "general plant pathology",
+        "sources": []
       }
     ]
   }

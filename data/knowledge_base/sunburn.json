@@ -14,36 +14,44 @@
       {
         "step": "Do not treat with fungicides or bactericides; sunburn is purely an abiotic physiological stress.",
         "evidence_level": "aloe-specific",
-        "sources": ["Succulent Environmental Physiology Research"]
+        "sources": [
+          "Succulent Environmental Physiology Research"
+        ]
       },
       {
         "step": "Severely desiccated, crispy leaves that have entirely collapsed may be gently pruned at the base if desired for plant aesthetics.",
         "evidence_level": "general plant pathology",
-        "sources": ["Horticultural Management of Abiotic Plant Injuries"]
+        "sources": [
+          "Horticultural Management of Abiotic Plant Injuries"
+        ]
       }
     ],
     "cultural": [
       {
         "step": "Protect plant from harsh, unshaded midday sun (11 AM to 4 PM); move to bright, indirect sunlight or deploy shade cloth (30-50% shade).",
         "evidence_level": "aloe-specific",
-        "sources": ["Extension Succulent Cultivation Notes"]
+        "sources": [
+          "Extension Succulent Cultivation Notes"
+        ]
       },
       {
         "step": "Acclimate plants gradually to increased light intensity over 2 to 3 weeks rather than abrupt relocation.",
         "evidence_level": "general plant pathology",
-        "sources": ["Plant Stress Physiology Standards"]
+        "sources": [
+          "Plant Stress Physiology Standards"
+        ]
       }
     ],
     "biological": [
       {
-        "step": "To be added from reviewed research sources.",
+        "step": "Not needed. Sunburn is not caused by a germ.",
         "evidence_level": "none",
         "sources": []
       }
     ],
     "chemical": [
       {
-        "step": "To be added from reviewed research sources.",
+        "step": "No chemical treatment. Move the plant to filtered light.",
         "evidence_level": "none",
         "sources": []
       }
@@ -52,7 +60,9 @@
       {
         "step": "Never apply chemical sprays or foliar fertilizers during high-temperature midday sun, as this exacerbates cellular leaf scorch.",
         "evidence_level": "general plant pathology",
-        "sources": ["Agricultural Chemical Safety and Application Guide"]
+        "sources": [
+          "Agricultural Chemical Safety and Application Guide"
+        ]
       }
     ]
   }

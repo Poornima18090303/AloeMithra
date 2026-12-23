@@ -121,11 +121,13 @@ def validate_kb_entry(data: Dict[str, Any]) -> List[str]:
         if "fungicide" in dumped and "do not treat with fungicides" not in dumped:
             errors.append("Sunburn entry must not recommend fungicides.")
 
-    # Biological and Chemical sections must contain the placeholder
+    # Biological/chemical advice needs a source or 'none'; no chemical doses
+    import re
     for section in ["biological", "chemical"]:
-        if section in mgmt and len(mgmt[section]) > 0:
-            first_step = mgmt[section][0].get("step", "")
-            if "To be added from reviewed research sources." not in first_step:
-                errors.append(f"Section '{section}' must contain standard research placeholder.")
+        for item in mgmt.get(section, []):
+            if item.get("evidence_level") != "none" and not item.get("sources"):
+                errors.append(f"Section '{section}' has advice without a source.")
+            if section == "chemical" and re.search(r"\d\s*(%|ml|mg|g|kg|l|ppm)(?!\w)", item.get("step", ""), re.I):
+                errors.append("Chemical advice must not contain doses.")
 
     return errors
