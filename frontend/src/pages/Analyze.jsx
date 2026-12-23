@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 
 export default function Analyze() {
   const { user, t } = useApp();
+  const tk = (s) => (s ? t("kb:" + s, s) : s);
   const [image, setImage]         = useState(null);
   const [preview, setPreview]     = useState(null);
   const [consent, setConsent]     = useState(false);
@@ -193,7 +194,7 @@ export default function Analyze() {
             <CameraCapture onCapture={handleFile} onClose={() => setShowCamera(false)} />
           ) : (
             <button className="btn btn-outline" style={{ marginTop: 10 }} onClick={() => setShowCamera(true)}>
-              📷 Take Photo
+              📷 {t("cam_take", "Take Photo")}
             </button>
           )}
           {preview && (
@@ -271,7 +272,7 @@ export default function Analyze() {
 
               {/* Detected Condition Title */}
               <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "var(--primary-dark)", margin: "0 0 4px 0" }}>
-                {result.label || "Low Confidence"}
+                {result.label ? tk(result.label) : t("lbl_low_conf", "Low Confidence")}
               </h2>
 
               {kbData && (
@@ -305,7 +306,7 @@ export default function Analyze() {
               {(result.status === "confident" || result.status === "possible") && result.second_label && (
                 <div className="result-alternative">
                   <strong>{t("prediction_alternative", "Next closest model match")}</strong>
-                  <span>{result.second_label} · {((result.second_confidence || 0) * 100).toFixed(1)}%</span>
+                  <span>{tk(result.second_label)} · {((result.second_confidence || 0) * 100).toFixed(1)}%</span>
                 </div>
               )}
 
@@ -383,11 +384,11 @@ export default function Analyze() {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: "1.5rem" }}>💊</span>
                 <h3 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--primary-dark)", margin: 0 }}>
-                  {t("result_care_heading", "Care guidance for")} {kbData.condition}
+                  {t("result_care_heading", "Care guidance for")} {tk(kbData.condition)}
                 </h3>
               </div>
               <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginTop: 4 }}>
-                {t("dash_treatment_subtitle", "Recommended management plan specific to")} {kbData.condition}.
+                {t("dash_treatment_subtitle", "Recommended management plan specific to")} {tk(kbData.condition)}.
               </p>
             </div>
 
@@ -402,8 +403,8 @@ export default function Analyze() {
               <ol>
                 {careSteps.map((item, index) => (
                   <li key={`${item.category}-${index}`}>
-                    <span>{item.step}</span>
-                    <small>{t(`lbl_${item.category}`, item.category)} · {item.evidence_level}</small>
+                    <span>{tk(item.step)}</span>
+                    <small>{t(`lbl_${item.category}`, item.category)} · {tk(item.evidence_level)}</small>
                   </li>
                 ))}
               </ol>
@@ -413,10 +414,10 @@ export default function Analyze() {
           {/* Condition Description & Key Symptoms */}
           <div style={{ background: "var(--bg-page)", border: "1px solid var(--accent-border)", borderRadius: 14, padding: "1.2rem", marginBottom: "1.2rem" }}>
             <h4 style={{ fontSize: "1rem", color: "var(--primary-dark)", margin: "0 0 6px 0" }}>
-              📖 {t("lbl_description", "What is")} {kbData.condition}?
+              📖 {t("lbl_description", "What is")} {tk(kbData.condition)}?
             </h4>
             <p style={{ fontSize: "0.92rem", color: "var(--text-main)", lineHeight: 1.6, margin: "0 0 12px 0" }}>
-              {kbData.description}
+              {tk(kbData.description)}
             </p>
 
             <h5 style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--primary-deep)", margin: "0 0 6px 0" }}>
@@ -424,7 +425,7 @@ export default function Analyze() {
             </h5>
             <ul style={{ paddingLeft: 18, fontSize: "0.88rem", color: "var(--text-muted)", lineHeight: 1.7 }}>
               {kbData.symptoms?.map((s, i) => (
-                <li key={i}>🍃 {s}</li>
+                <li key={i}>🍃 {tk(s)}</li>
               ))}
             </ul>
           </div>
@@ -434,9 +435,9 @@ export default function Analyze() {
             <div className="alert-sunburn-card">
               <span style={{ fontSize: "1.6rem" }}>☀️</span>
               <div>
-                <strong>Strict Safety Rule: Do NOT treat with fungicides!</strong>
+                <strong>{t("sun_title", "Do not use fungicides.")}</strong>
                 <p>
-                  Sunburn is abiotic solar UV/heat injury, NOT an infection. Fungicides will exacerbate leaf scorch. Move the plant to bright indirect light or deploy a 30-50% shade cloth during midday heat.
+                  {t("sun_text", "Sunburn is not an infection. Move the plant to bright, indirect light.")}
                 </p>
               </div>
             </div>
@@ -447,9 +448,9 @@ export default function Analyze() {
             <div className="alert-healthy-card">
               <span style={{ fontSize: "1.6rem" }}>🌱</span>
               <div>
-                <strong>Preventive Care Routine</strong>
+                <strong>{t("healthy_title", "Preventive Care Routine")}</strong>
                 <p>
-                  No chemical treatments required. Maintain soak-and-dry watering and clean containers with bottom drainage.
+                  {t("healthy_text", "No treatment needed. Let the soil dry between waterings and use a pot that drains.")}
                 </p>
               </div>
             </div>
@@ -457,7 +458,7 @@ export default function Analyze() {
 
           {/* 5 Targeted Treatment Tabs for this disease */}
           <h4 style={{ fontSize: "1rem", fontWeight: 800, color: "var(--primary-dark)", marginBottom: 10 }}>
-            🛠️ {t("lbl_management", "Actionable Care Steps for")} {kbData.condition}:
+            🛠️ {t("lbl_management", "Actionable Care Steps for")} {tk(kbData.condition)}:
           </h4>
           <ManagementTabs management={kbData.management} />
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useApp } from "../context/AppContext";
 
 export default function CameraCapture({ onCapture, onClose }) {
+  const { t } = useApp();
   const videoRef = useRef(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -15,8 +17,8 @@ export default function CameraCapture({ onCapture, onClose }) {
         stream = s;
         videoRef.current.srcObject = s;
       })
-      .catch(() => setError("Camera not available. Allow camera access or upload a photo."));
-    if (!navigator.mediaDevices) setError("This browser cannot open the camera here.");
+      .catch(() => setError("cam_denied"));
+    if (!navigator.mediaDevices) setError("cam_unsupported");
     return () => {
       closed = true;
       stream?.getTracks().forEach((track) => track.stop());
@@ -42,10 +44,10 @@ export default function CameraCapture({ onCapture, onClose }) {
   return (
     <div style={{ marginTop: 12, textAlign: "center" }}>
       {error ? (
-        <p>{error}</p>
+        <p>{t(error)}</p>
       ) : (
         <>
-          <p style={{ fontSize: "0.82rem" }}>One leaf, dark background, good light.</p>
+          <p style={{ fontSize: "0.82rem" }}>{t("cam_tip", "One leaf, dark background, good light.")}</p>
           <video
             ref={videoRef} autoPlay playsInline muted
             onLoadedMetadata={() => setReady(true)}
@@ -54,8 +56,8 @@ export default function CameraCapture({ onCapture, onClose }) {
         </>
       )}
       <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 8 }}>
-        {!error && <button className="btn btn-primary" onClick={capture} disabled={!ready}>Capture</button>}
-        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        {!error && <button className="btn btn-primary" onClick={capture} disabled={!ready}>{t("cam_capture", "Capture")}</button>}
+        <button className="btn btn-outline" onClick={onClose}>{t("cam_cancel", "Cancel")}</button>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useApp } from "../context/AppContext";
 
 export default function ManagementTabs({ management }) {
   const { t } = useApp();
+  const tk = (s) => (s ? t("kb:" + s, s) : s);
   const [active, setActive] = useState("sanitation");
 
   const TABS = [
@@ -37,9 +38,9 @@ export default function ManagementTabs({ management }) {
         ) : (
           steps.map((item, i) => (
             <div key={i} className="step-card">
-              <p>• {item.step}</p>
+              <p>• {tk(item.step)}</p>
               <span className="evidence-tag">
-                {t("lbl_evidence_level", "Evidence Level")}: <em>{item.evidence_level}</em>
+                {t("lbl_evidence_level", "Evidence Level")}: <em>{tk(item.evidence_level)}</em>
               </span>
               {item.sources && item.sources.length > 0 && (
                 <details style={{ marginTop: 6 }}>
