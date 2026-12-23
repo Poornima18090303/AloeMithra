@@ -43,7 +43,22 @@ _model = None
 MODEL_LOAD_ERROR: Optional[str] = None
 MODEL_LOAD_STATUS: str = "NOT_LOADED"
 
+class TFLiteModel:
+    def __init__(self, path):
+        try:
+            from ai_edge_litert.interpreter import Interpreter
+        except ImportError:
+            import tensorflow as tf
+            Interpreter = tf.lite.Interpreter
+        self.net = Interpreter(model_path=str(path))
+        self.net.allocate_tensors()
+        self.inp = self.net.get_input_details()[0]["index"]
+        self.out = self.net.get_output_details()[0]["index"]
 
+    def predict(self, batch, verbose=0):
+        self.net.set_tensor(self.inp, batch)
+        self.net.invoke()
+        return self.net.get_tensor(self.out)
 # --------------------------------------------------
 # LOAD TRAINED MODEL
 # --------------------------------------------------
@@ -75,13 +90,7 @@ def get_model():
 
     try:
 
-        import keras
-
-        print(f"Loading model from: {MODEL_PATH}")
-
-        _model = keras.models.load_model(
-            str(MODEL_PATH)
-        )
+        _model = TFLiteModel(MODEL_PATH.with_suffix(".tflite"))
 
         MODEL_LOAD_STATUS = "LOADED_SUCCESSFULLY"
         MODEL_LOAD_ERROR = None

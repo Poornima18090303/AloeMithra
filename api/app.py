@@ -38,12 +38,17 @@ CORS(
     ]}},
     supports_credentials=True
 )
-@app.route("/", methods=["GET"])
-def home():
-    return {
-        "status": "success",
-        "message": "AloeMithra API is running"
-    }, 200
+from flask import send_from_directory
+DIST = ROOT / "frontend" / "dist"
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def frontend(path):
+    if path.startswith("api/"):
+        return jsonify({"error": "Not found"}), 404
+    if path and (DIST / path).is_file():
+        return send_from_directory(DIST, path)
+    return send_from_directory(DIST, "index.html")
 app.secret_key = os.environ.get("ALOEMITHRA_SECRET", "aloemithra-dev-secret-2024")
 
 CORS(

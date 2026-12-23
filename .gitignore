@@ -8,3 +8,14 @@ __pycache__/
 data/aloemithra.db
 .matplotlib/
 .keras/
+.venv*/
+node_modules/
+saved_model_tmp/
+compare_models.py
+make_tflite.py
+/*.jpg
+/*.jpeg
+/*.png
+.env*
+*.backup
+*.db
