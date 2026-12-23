@@ -15,30 +15,28 @@
         "step": "Carefully remove and dispose of badly affected leaves to eliminate primary inoculum sources.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Sterilize shears or knives with rubbing alcohol or a mild bleach solution between prunings.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "University Extension Sanitation Guidelines"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       }
     ],
     "cultural": [
       {
         "step": "Ensure high air circulation around plants and keep humidity levels moderate in growing spaces.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Extension Horticultural Care for Succulents"
-        ]
+        "evidence_level": "none",
+        "sources": []
       },
       {
         "step": "Water exclusively from below at the container base; avoid spraying or splashing water onto foliage.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "Plant Pathology Fungal Management Principles"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       }
     ],
@@ -61,14 +59,12 @@
     "precautions": [
       {
         "step": "Do not compost diseased tissue in household compost bins where fungal spores can survive.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "University Extension Composting Guidelines"
-        ]
+        "evidence_level": "none",
+        "sources": []
       },
       {
         "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "none",
         "sources": []
       }
     ]

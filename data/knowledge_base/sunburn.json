@@ -13,33 +13,27 @@
     "sanitation": [
       {
         "step": "Do not treat with fungicides or bactericides; sunburn is purely an abiotic physiological stress.",
-        "evidence_level": "aloe-specific",
-        "sources": [
-          "Succulent Environmental Physiology Research"
-        ]
+        "evidence_level": "none",
+        "sources": []
       },
       {
         "step": "Severely desiccated, crispy leaves that have entirely collapsed may be gently pruned at the base if desired for plant aesthetics.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Horticultural Management of Abiotic Plant Injuries"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ],
     "cultural": [
       {
-        "step": "Protect plant from harsh, unshaded midday sun (11 AM to 4 PM); move to bright, indirect sunlight or deploy shade cloth (30-50% shade).",
+        "step": "Move the plant to bright, indirect light, because direct sun can burn aloe leaves.",
         "evidence_level": "aloe-specific",
         "sources": [
-          "Extension Succulent Cultivation Notes"
+          "SDSU Extension, Aloe Vera: Houseplant How-To, https://extension.sdstate.edu/aloe-vera-houseplant-how"
         ]
       },
       {
         "step": "Acclimate plants gradually to increased light intensity over 2 to 3 weeks rather than abrupt relocation.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Plant Stress Physiology Standards"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ],
     "biological": [
@@ -59,10 +53,8 @@
     "precautions": [
       {
         "step": "Never apply chemical sprays or foliar fertilizers during high-temperature midday sun, as this exacerbates cellular leaf scorch.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Agricultural Chemical Safety and Application Guide"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ]
   }

@@ -15,14 +15,14 @@
         "step": "Prune severely spotted individual leaves to halt progressive infection to neighboring foliage.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Clean and disinfect pruners between each cut with 70% alcohol.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "University Extension Sanitation Guidelines"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       }
     ],
@@ -31,15 +31,13 @@
         "step": "Avoid wetting foliage during irrigation; keep leaf surfaces dry.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "Plant Pathology Fungal Management Principles"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Position plants where air circulation is active to deter ambient leaf surface humidity.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Extension Horticultural Care for Succulents"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ],
     "biological": [
@@ -63,14 +61,12 @@
     "precautions": [
       {
         "step": "Ensure adequate spacing between succulent pots to discourage airborne droplet and fungal spore transfer.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "General Plant Biosecurity Practices"
-        ]
+        "evidence_level": "none",
+        "sources": []
       },
       {
         "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "none",
         "sources": []
       }
     ]

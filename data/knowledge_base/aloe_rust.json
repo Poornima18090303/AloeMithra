@@ -15,14 +15,14 @@
         "step": "Prune and dispose of severely infected leaves using clean, sanitized cutting tools to reduce fungal spore load.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "General Plant Pathology Principles (Agrios, Plant Pathology 5th Ed)"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Disinfect tools with 70% isopropyl alcohol between cuts to avoid transmitting spores between plants.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "University Extension Sanitation Guidelines"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       }
     ],
@@ -31,15 +31,13 @@
         "step": "Avoid overhead watering; irrigate strictly at the soil base to keep foliage completely dry.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "Plant Pathology Fungal Management Principles"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Improve spacing between plants to enhance ventilation and accelerate surface moisture drying.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Extension Horticultural Care for Succulents"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ],
     "biological": [
@@ -65,12 +63,12 @@
         "step": "Isolate newly acquired or visibly symptomatic plants to prevent potential spread to healthy specimens.",
         "evidence_level": "general plant pathology",
         "sources": [
-          "General Plant Biosecurity Practices"
+          "University of Wisconsin Extension, Diseases of Houseplants, https://pddc.wisc.edu/wp-content/uploads/sites/39/2026/01/GardenExpo-DiseasesofHouseplants-Handout6.pdf"
         ]
       },
       {
         "step": "Wear gloves, a mask and eye protection when spraying. Keep children and pets away, and do not use treated leaves on skin or as food unless the label says it is safe.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "none",
         "sources": []
       }
     ]

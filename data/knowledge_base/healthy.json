@@ -13,25 +13,23 @@
     "sanitation": [
       {
         "step": "Maintain routine cleanliness by removing naturally dried or senescent bottom leaves periodically.",
-        "evidence_level": "general plant pathology",
-        "sources": [
-          "Standard Horticultural Cultivation Guidelines"
-        ]
+        "evidence_level": "none",
+        "sources": []
       }
     ],
     "cultural": [
       {
         "step": "Maintain balanced indirect or filtered sunlight, allowing soil to dry thoroughly between moderate waterings.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "aloe-specific",
         "sources": [
-          "Succulent Care Extension Notes"
+          "SDSU Extension, Aloe Vera: Houseplant How-To, https://extension.sdstate.edu/aloe-vera-houseplant-how"
         ]
       },
       {
         "step": "Provide well-draining cactus/succulent potting mix with adequate container drainage holes.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "aloe-specific",
         "sources": [
-          "Standard Horticultural Cultivation Guidelines"
+          "SDSU Extension, Aloe Vera: Houseplant How-To, https://extension.sdstate.edu/aloe-vera-houseplant-how"
         ]
       }
     ],
@@ -52,9 +50,9 @@
     "precautions": [
       {
         "step": "Avoid sudden transfers from indoor low light into unshaded, intense direct outdoor sunlight.",
-        "evidence_level": "general plant pathology",
+        "evidence_level": "aloe-specific",
         "sources": [
-          "Standard Horticultural Cultivation Guidelines"
+          "SDSU Extension, Aloe Vera: Houseplant How-To, https://extension.sdstate.edu/aloe-vera-houseplant-how"
         ]
       }
     ]
