@@ -314,18 +314,18 @@ export default function Analyze() {
                 <div style={{ marginTop: 12, border: "1px solid var(--accent-border)", borderRadius: 14, overflow: "hidden", background: "var(--accent-soft)", padding: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                     <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "var(--primary-deep)" }}>
-                      {t("result_overlay_title", "Illustrative visual overlay")}
+                      {t("cam_title", "Model attention map (CAM)")}
                     </span>
                   </div>
                   <div style={{ height: 140, borderRadius: 10, overflow: "hidden" }}>
                     <img
                       src={`data:image/jpeg;base64,${result.gradcam_image}`}
-                      alt={t("result_overlay_title", "Illustrative visual overlay")}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      alt={t("cam_title", "Model attention map (CAM)")}
+                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
                     />
                   </div>
                   <p className="result-note">
-                    {t("result_overlay_note", "This visual is illustrative and does not show confirmed disease locations.")}
+                    {t("cam_note", "Red and yellow areas influenced the result most. This is not an exact outline of the disease.")}
                   </p>
                 </div>
               )}
@@ -352,7 +352,7 @@ export default function Analyze() {
                 </div>
                 <div style={{ background: "var(--bg-card)", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--accent-border)", fontSize: "0.8rem", color: "var(--text-main)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span>🎯</span>
-                  <span><strong>{t("result_overlay_title", "Illustrative visual overlay")}</strong></span>
+                  <span><strong>{t("cam_title", "Model attention map (CAM)")}</strong></span>
                 </div>
                 <div style={{ background: "var(--bg-card)", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--accent-border)", fontSize: "0.8rem", color: "var(--text-main)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span>💊</span>
