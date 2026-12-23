@@ -6,18 +6,6 @@
 
 > The Render free service sleeps after inactivity. The first request may take up to about one minute while the server wakes.
 
-## Screenshots
-
-| Home page | Sample analysis and CAM |
-|---|---|
-| ![AloeMithra home page](docs/screenshots/home.png) | ![Sample Healthy prediction with a class activation map](docs/screenshots/analysis-result-live.png) |
-
-| Treatment tabs | Kannada interface |
-|---|---|
-| ![Care management tabs](docs/screenshots/treatment-tabs-live.png) | ![AloeMithra in Kannada](docs/screenshots/kannada.png) |
-
-The analysis screenshot shows the app's model score for the included `healthy.jpeg` sample, not a held-out test-set metric.
-
 ## Features
 
 - Five-class Aloe vera leaf diagnosis: Aloe Rust, Anthracnose, Leaf Spot, Sunburn, and Healthy
@@ -102,7 +90,7 @@ EfficientNetB0 was selected. Training used two phases (a frozen classification h
 
 - Training photographs are primarily individual leaves on plain, dark, non-reflective surfaces.
 - The model has not been validated on natural field backgrounds, weeds, soil, glare, or every Aloe vera variety.
-- Validation accuracy is **83.4%**, below the project's 90% target. Aloe Rust is the weakest class, with 203 images in the cleaned dataset; it needs more balanced data and field validation.
+- Validation accuracy is **83.4%**. Aloe Rust is the weakest class, with 203 images in the cleaned dataset; it needs more balanced data and field validation.
 - The confidence score is a model score, not a confirmed diagnosis or severity measurement.
 - The CAM image shows model attention and is not an exact outline of disease.
 
