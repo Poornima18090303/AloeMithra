@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { analyzeLeaf, getCondition } from "../api/client";
 import ManagementTabs from "../components/ManagementTabs";
@@ -17,8 +17,15 @@ export default function Analyze() {
   const fileRef                   = useRef(null);
   const treatmentRef              = useRef(null);
 
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   const handleFile = (file) => {
     if (!file) return;
+    if (preview) URL.revokeObjectURL(preview);
     setImage(file);
     setPreview(URL.createObjectURL(file));
     setResult(null);
@@ -54,23 +61,42 @@ export default function Analyze() {
         setTimeout(() => {
           treatmentRef.current?.scrollIntoView({ behavior: "smooth" });
         }, 350);
+        toast.success(
+          data.status === "possible"
+            ? t("status_possible_title", "Possible Condition (Moderate Confidence)")
+            : t("status_confident_title", "Condition Detected")
+        );
+      } else if (data.status === "retake_no_leaf") {
+        toast(t("status_retake_badge", "No Clear Leaf Detected"), { icon: "⚠️" });
+      } else {
+        toast(t("status_inconclusive_badge", "Inconclusive Detection"), { icon: "⚠️" });
       }
-      toast.success(t("status_confident_title", "Analysis complete!"));
-    } catch {
-      toast.error(t("msg_analyzing", "Analysis failed. Please try again."));
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.error ||
+          t("msg_analysis_failed", "Analysis failed. Please try again.")
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleReset = () => {
+    if (preview) URL.revokeObjectURL(preview);
     setImage(null);
     setPreview(null);
     setResult(null);
     setKbData(null);
+    if (fileRef.current) fileRef.current.value = "";
   };
 
   const confidenceColor = (c) => (c >= 0.7 ? "#2e7d32" : c >= 0.45 ? "#f57c00" : "#d32f2f");
+  const careSteps = kbData
+    ? ["sanitation", "cultural", "precautions"]
+        .flatMap((category) => (kbData.management?.[category] || []).map((item) => ({ ...item, category })))
+        .filter((item) => item.step && item.evidence_level !== "none" && !/to be added/i.test(item.step))
+        .slice(0, 3)
+    : [];
 
   return (
     <div className="page">
@@ -228,10 +254,10 @@ export default function Analyze() {
                   <span className="pill pill-warning">⚠️ {t("status_possible_title", "Possible Condition (Moderate Confidence)")}</span>
                 )}
                 {result.status === "retake_low_confidence" && (
-                  <span className="pill pill-warning">⚠️ {t("status_retake_low_conf", "Inconclusive Detection")}</span>
+                  <span className="pill pill-warning">⚠️ {t("status_inconclusive_badge", "Inconclusive Detection")}</span>
                 )}
                 {result.status === "retake_no_leaf" && (
-                  <span className="pill pill-retake">⚠️ {t("status_retake_no_leaf", "No Leaf Detected")}</span>
+                  <span className="pill pill-retake">⚠️ {t("status_retake_badge", "No Clear Leaf Detected")}</span>
                 )}
               </div>
 
@@ -242,14 +268,14 @@ export default function Analyze() {
 
               {kbData && (
                 <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0 0 10px 0" }}>
-                  {t("lbl_condition_type", "Category")}: <strong>{kbData.type?.toUpperCase()}</strong> • {t("lbl_status_badge", "Status")}: <strong>{kbData.status}</strong>
+                  {t("lbl_condition_type", "Category")}: <strong>{kbData.type?.toUpperCase()}</strong> • {t("lbl_status_badge", "Status")}: <strong>{kbData.status === "DRAFT_NEEDS_EXPERT_REVIEW" ? t("lbl_review_status", "Draft — needs expert review") : kbData.status}</strong>
                 </p>
               )}
 
               {/* Confidence Progress Meter */}
               <div style={{ marginBottom: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", fontWeight: 700, color: "var(--primary-dark)" }}>
-                  <span>{t("lbl_confidence", "Confidence")}</span>
+                  <span>{t("lbl_confidence", "Model match score")}</span>
                   <span style={{ color: confidenceColor(result.confidence) }}>
                     {((result.confidence || 0) * 100).toFixed(1)}%
                   </span>
@@ -263,24 +289,36 @@ export default function Analyze() {
                     }}
                   />
                 </div>
+                <p className="result-note">
+                  {t("prediction_score_note", "This is the model's score for this photo, not a confirmed diagnosis or a measure of severity.")}
+                </p>
               </div>
 
-              {/* Grad-CAM Heatmap Preview */}
+              {(result.status === "confident" || result.status === "possible") && result.second_label && (
+                <div className="result-alternative">
+                  <strong>{t("prediction_alternative", "Next closest model match")}</strong>
+                  <span>{result.second_label} · {((result.second_confidence || 0) * 100).toFixed(1)}%</span>
+                </div>
+              )}
+
+              {/* This API currently returns a generic overlay, not model-derived Grad-CAM. */}
               {result.gradcam_image && (
-                <div style={{ marginTop: "auto", border: "1px solid var(--accent-border)", borderRadius: 14, overflow: "hidden", background: "var(--accent-soft)", padding: 10 }}>
+                <div style={{ marginTop: 12, border: "1px solid var(--accent-border)", borderRadius: 14, overflow: "hidden", background: "var(--accent-soft)", padding: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                     <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "var(--primary-deep)" }}>
-                      {t("dash_gradcam_title", "Grad-CAM Attention Heatmap")}
+                      {t("result_overlay_title", "Illustrative visual overlay")}
                     </span>
-                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Visual explanation</span>
                   </div>
                   <div style={{ height: 140, borderRadius: 10, overflow: "hidden" }}>
                     <img
                       src={`data:image/jpeg;base64,${result.gradcam_image}`}
-                      alt="Grad-CAM Heatmap"
+                      alt={t("result_overlay_title", "Illustrative visual overlay")}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
                   </div>
+                  <p className="result-note">
+                    {t("result_overlay_note", "This visual is illustrative and does not show confirmed disease locations.")}
+                  </p>
                 </div>
               )}
             </div>
@@ -293,24 +331,24 @@ export default function Analyze() {
                 🔍 {t("dash_waiting_upload", "Awaiting Leaf Photo")}
               </span>
               <h4 style={{ fontSize: "1.05rem", fontWeight: 800, color: "var(--primary-dark)", margin: "0 0 6px 0" }}>
-                {t("dash_detect_result", "Diagnosis & Attention Map")}
+                {t("dash_detect_result", "Diagnosis & result")}
               </h4>
               <p style={{ fontSize: "0.84rem", color: "var(--text-muted)", margin: "0 0 16px 0", maxWidth: 320, lineHeight: 1.5 }}>
-                {t("dash_upload_desc", "Upload or capture a leaf photo on the left to see the diagnosis and Grad-CAM visual attention.")}
+                {t("dash_upload_desc", "Upload or capture a leaf photo on the left to see the diagnosis and care guidance.")}
               </p>
 
               <div style={{ width: "100%", maxWidth: 300, display: "flex", flexDirection: "column", gap: 8, textAlign: "left" }}>
                 <div style={{ background: "var(--bg-card)", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--accent-border)", fontSize: "0.8rem", color: "var(--text-main)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span>🩺</span>
-                  <span><strong>AI Condition Diagnosis</strong></span>
+                  <span><strong>{t("ai_condition_diagnosis", "AI Condition Diagnosis")}</strong></span>
                 </div>
                 <div style={{ background: "var(--bg-card)", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--accent-border)", fontSize: "0.8rem", color: "var(--text-main)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span>🎯</span>
-                  <span><strong>Grad-CAM Visual Heatmap</strong></span>
+                  <span><strong>{t("result_overlay_title", "Illustrative visual overlay")}</strong></span>
                 </div>
                 <div style={{ background: "var(--bg-card)", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--accent-border)", fontSize: "0.8rem", color: "var(--text-main)", display: "flex", alignItems: "center", gap: 8 }}>
                   <span>💊</span>
-                  <span><strong>Targeted Research Treatments</strong></span>
+                  <span><strong>{t("result_care_title", "Suggested care steps to start with")}</strong></span>
                 </div>
               </div>
             </div>
@@ -337,7 +375,7 @@ export default function Analyze() {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: "1.5rem" }}>💊</span>
                 <h3 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--primary-dark)", margin: 0 }}>
-                  {t("dash_treatment_title", "Targeted Treatment for:")} {kbData.condition}
+                  {t("result_care_heading", "Care guidance for")} {kbData.condition}
                 </h3>
               </div>
               <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginTop: 4 }}>
@@ -350,6 +388,20 @@ export default function Analyze() {
             </span>
           </div>
 
+          {careSteps.length > 0 && (
+            <div className="result-care">
+              <h4>{t("result_care_title", "Suggested care steps to start with")}</h4>
+              <ol>
+                {careSteps.map((item, index) => (
+                  <li key={`${item.category}-${index}`}>
+                    <span>{item.step}</span>
+                    <small>{t(`lbl_${item.category}`, item.category)} · {item.evidence_level}</small>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
           {/* Condition Description & Key Symptoms */}
           <div style={{ background: "var(--bg-page)", border: "1px solid var(--accent-border)", borderRadius: 14, padding: "1.2rem", marginBottom: "1.2rem" }}>
             <h4 style={{ fontSize: "1rem", color: "var(--primary-dark)", margin: "0 0 6px 0" }}>
@@ -360,7 +412,7 @@ export default function Analyze() {
             </p>
 
             <h5 style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--primary-deep)", margin: "0 0 6px 0" }}>
-              🔎 {t("lbl_symptoms", "Key Symptoms Observed on Leaf:")}
+              🔎 {t("lbl_compare_symptoms", "Typical signs to compare with the leaf:")}
             </h5>
             <ul style={{ paddingLeft: 18, fontSize: "0.88rem", color: "var(--text-muted)", lineHeight: 1.7 }}>
               {kbData.symptoms?.map((s, i) => (
@@ -427,7 +479,7 @@ export default function Analyze() {
       {/* Retake & Inconclusive Alerts */}
       {result && result.status === "retake_low_confidence" && (
         <div className="card" style={{ borderLeft: "5px solid var(--warning)" }}>
-          <span className="pill pill-warning">⚠️ {t("status_possible_title", "Low Confidence Inconclusive")}</span>
+          <span className="pill pill-warning">⚠️ {t("status_inconclusive_badge", "Inconclusive Detection")}</span>
           <p style={{ marginTop: 10, fontSize: "0.95rem", fontWeight: 600 }}>
             {t("status_retake_low_conf", "The prediction confidence is low. Please upload a clearer image or consult an agricultural expert.")}
           </p>
@@ -439,7 +491,7 @@ export default function Analyze() {
 
       {result && result.status === "retake_no_leaf" && (
         <div className="card" style={{ borderLeft: "5px solid var(--danger)" }}>
-          <span className="pill pill-retake">⚠️ {t("status_retake_no_leaf", "No Clear Leaf Detected")}</span>
+          <span className="pill pill-retake">⚠️ {t("status_retake_badge", "No Clear Leaf Detected")}</span>
           <p style={{ marginTop: 10, fontSize: "0.95rem", fontWeight: 600 }}>
             {t("status_retake_no_leaf", "No clear Aloe vera leaf detected. Please take another photo: one leaf, plain dark background, good light, in focus.")}
           </p>

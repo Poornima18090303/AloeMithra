@@ -30,7 +30,19 @@ from core.predictor import predict as ml_predict
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("ALOEMITHRA_SECRET", "aloemithra-dev-secret-2024")
-CORS(app, supports_credentials=True, origins=["http://localhost:5173", "http://localhost:3000"])
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "http://localhost:3000",
+        "https://localhost",
+        "capacitor://localhost",
+    ],
+)
 
 # ---------------------------------------------------------------------------
 # Health
@@ -291,13 +303,17 @@ def api_transcribe():
 if __name__ == "__main__":
     # Pre-load model on startup so user requests respond in milliseconds
     try:
-        from core.predictor import get_model
+        from core.predictor import get_model, MODEL_LOAD_STATUS, MODEL_LOAD_ERROR
         print("Pre-warming AloeMithra AI model...")
-        get_model()
-        print("AloeMithra AI model ready!")
+        loaded_model = get_model()
+        if loaded_model is not None:
+            print("AloeMithra AI model ready!")
+        else:
+            from core import predictor as _pred
+            print(f"AloeMithra AI model unavailable ({_pred.MODEL_LOAD_STATUS}): {_pred.MODEL_LOAD_ERROR}")
     except Exception as e:
         print("Model pre-warm note:", e)
 
     # use_reloader=False prevents watchdog reloader restarts during TensorFlow inference
-    app.run(debug=True, use_reloader=False, host="127.0.0.1", port=5000)
+    app.run(debug=True, use_reloader=False, host="0.0.0.0", port=5000)
 

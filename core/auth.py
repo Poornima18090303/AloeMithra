@@ -18,7 +18,7 @@ from core.db import (
     get_user_by_id,
     update_user_language,
 )
-from core.i18n import set_current_language
+from core.i18n import set_current_language, _in_streamlit
 
 # Ensure tables are ready on module import
 init_db()
@@ -61,7 +61,7 @@ def sign_up(username: str, password: str, language: str = "en") -> Tuple[bool, s
         return False, "Username is already taken. Please choose another.", None
 
     user = get_user_by_id(user_id)
-    if st is not None and hasattr(st, "session_state"):
+    if _in_streamlit() and hasattr(st, "session_state"):
         st.session_state["user"] = user
         set_current_language(language)
 
@@ -81,7 +81,7 @@ def sign_in(username: str, password: str) -> Tuple[bool, str, Optional[Dict[str,
     if not verify_password(password, user["password_hash"]):
         return False, "Invalid username or password.", None
 
-    if st is not None and hasattr(st, "session_state"):
+    if _in_streamlit() and hasattr(st, "session_state"):
         st.session_state["user"] = user
         set_current_language(user.get("language", "en"))
 
@@ -90,14 +90,14 @@ def sign_in(username: str, password: str) -> Tuple[bool, str, Optional[Dict[str,
 
 def sign_out() -> None:
     """Log out current user from session."""
-    if st is not None and hasattr(st, "session_state"):
+    if _in_streamlit() and hasattr(st, "session_state"):
         if "user" in st.session_state:
             del st.session_state["user"]
 
 
 def get_current_user() -> Optional[Dict[str, Any]]:
     """Return currently authenticated user from session state or None."""
-    if st is not None and hasattr(st, "session_state"):
+    if _in_streamlit() and hasattr(st, "session_state"):
         return st.session_state.get("user")
     return None
 

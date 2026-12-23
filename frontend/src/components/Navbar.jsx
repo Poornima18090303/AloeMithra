@@ -25,8 +25,13 @@ export default function Navbar() {
   }, []);
 
   const handleSignOut = async () => {
-    await apiSignOut();
-    setUser(null);
+    try {
+      await apiSignOut();
+      setUser(null);
+      toast.success(t("auth_btn_signout", "Signed out"));
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    }
   };
 
   const handleToggleTheme = () => {

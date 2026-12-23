@@ -2,241 +2,16 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { chatMessage, transcribeAudio } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { RobotMascotGraphic } from "../components/Illustrations";
+import {
+  LANG_TO_BCP47,
+  cleanTextForSpeech,
+  knToPhoneticRoman,
+  findMatchingVoice,
+  playUtteranceSafe,
+  AudioWavRecorder,
+} from "../utils/speech";
 import ReactMarkdown from "react-markdown";
 import toast from "react-hot-toast";
-
-// Map app language code to BCP-47 speech locale
-const LANG_TO_BCP47 = {
-  en: "en-US",
-  kn: "kn-IN",
-  hi: "hi-IN",
-};
-
-// Clean markdown tags & review badges so text is clean for speech and display
-function cleanTextForSpeech(text) {
-  if (!text) return "";
-  return text
-    .replace(/[*#_~`>•\-]/g, " ")
-    .replace(/\[NEEDS_NATIVE_REVIEW\]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Convert Kannada script to Romanized phonetics for speech synthesis ONLY IF
-// the user's OS completely lacks a native Kannada TTS voice (ensures voice is always audible)
-function knToPhoneticRoman(text) {
-  const vowels = {
-    'ಅ':'a','ಆ':'aa','ಇ':'i','ಈ':'ee','ಉ':'u','ಊ':'oo','ಋ':'ru','ಎ':'e','ಏ':'ee','ಐ':'ai','ಒ':'o','ಓ':'oo','ಔ':'au','ಅಂ':'am','ಅಃ':'aha'
-  };
-  const cons = {
-    'ಕ':'ka','ಖ':'kha','ಗ':'ga','ಘ':'gha','ಙ':'nga',
-    'ಚ':'cha','ಛ':'chha','ಜ':'ja','ಝ':'jha','ಞ':'nya',
-    'ಟ':'ta','ಠ':'tha','ಡ':'da','ಢ':'dha','ಣ':'na',
-    'ತ':'ta','ಥ':'tha','ದ':'da','ಧ':'dha','ನ':'na',
-    'ಪ':'pa','ಫ':'pha','ಬ':'ba','ಭ':'bha','ಮ':'ma',
-    'ಯ':'ya','ರ':'ra','ಲ':'la','ವ':'va','ಶ':'sha','ಷ':'sha','ಸ':'sa','ಹ':'ha','ಳ':'la'
-  };
-  const matras = {
-    'ಾ':'aa','ಿ':'i','ೀ':'ee','ು':'u','ೂ':'oo','ೃ':'ru','ೆ':'e','ೇ':'ee','ೈ':'ai','ೊ':'o','ೋ':'oo','ೌ':'au','ಂ':'m','ಃ':'h'
-  };
-
-  const res = [];
-  let i = 0;
-  const n = text.length;
-
-  while (i < n) {
-    const c = text[i];
-    if (vowels[c]) {
-      res.push(vowels[c]);
-    } else if (cons[c]) {
-      const base = cons[c].slice(0, -1);
-      if (i + 1 < n && text[i + 1] === '್') {
-        res.push(base);
-        i += 1;
-      } else if (i + 1 < n && matras[text[i + 1]]) {
-        res.push(base + matras[text[i + 1]]);
-        i += 1;
-      } else {
-        res.push(cons[c]);
-      }
-    } else if (c === 'ಂ') {
-      res.push('m');
-    } else if (c === 'ಃ') {
-      res.push('h');
-    } else {
-      res.push(c);
-    }
-    i += 1;
-  }
-  return res.join('');
-}
-
-// Find best matching voice in the browser for target language
-function findMatchingVoice(targetLang) {
-  if (!("speechSynthesis" in window)) return { voice: null, isNative: false };
-  const voices = window.speechSynthesis.getVoices() || [];
-  if (voices.length === 0) return { voice: null, isNative: false };
-
-  const bcp47 = targetLang === "kn" ? "kn-in" : targetLang === "hi" ? "hi-in" : "en-us";
-  const prefix = targetLang === "kn" ? "kn" : targetLang === "hi" ? "hi" : "en";
-  const nameKeyword = targetLang === "kn" ? "kannada" : targetLang === "hi" ? "hindi" : "english";
-
-  const norm = (str) => (str || "").toLowerCase().replace(/_/g, "-");
-
-  // 1. Exact BCP-47 match
-  let v = voices.find((item) => norm(item.lang) === bcp47);
-  if (v) return { voice: v, isNative: true };
-
-  // 2. Prefix match (e.g., 'kn', 'hi', 'en')
-  v = voices.find((item) => norm(item.lang).startsWith(prefix));
-  if (v) return { voice: v, isNative: true };
-
-  // 3. Name keyword
-  v = voices.find((item) => norm(item.name).includes(nameKeyword));
-  if (v) return { voice: v, isNative: true };
-
-  // 4. Indian English fallback (has native Indian phonetic cadence)
-  if (targetLang === "kn" || targetLang === "hi") {
-    v = voices.find((item) => norm(item.lang) === "en-in");
-    if (v) return { voice: v, isNative: false };
-  }
-
-  // 5. Default voice
-  v = voices.find((item) => item.default) || voices[0] || null;
-  return { voice: v, isNative: false };
-}
-
-// Safely play speech utterance, preventing Chromium GC and synchronous cancellation bugs
-function playUtteranceSafe(utterance) {
-  if (!("speechSynthesis" in window)) return;
-
-  // Keep a global reference to prevent Chromium garbage collection bug
-  window._amActiveUtterance = utterance;
-
-  // Unpause engine if in stuck state
-  try {
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-    }
-  } catch {}
-
-  // Cancel prior speech, then queue with a tiny tick so Chromium pipeline resets cleanly
-  try {
-    window.speechSynthesis.cancel();
-  } catch {}
-
-  setTimeout(() => {
-    try {
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      window.speechSynthesis.speak(utterance);
-    } catch (err) {
-      console.warn("Speech playback error:", err);
-    }
-  }, 45);
-}
-
-// Standard Web Audio API 16kHz PCM WAV Recorder
-// Guarantees voice capture in EVERY browser (Chrome, Edge, Firefox, Brave, Safari, WebViews)
-class AudioWavRecorder {
-  constructor() {
-    this.audioCtx = null;
-    this.mediaStream = null;
-    this.processor = null;
-    this.buffers = [];
-    this.sampleRate = 16000;
-  }
-
-  async start() {
-    this.buffers = [];
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        sampleRate: 16000,
-        echoCancellation: true,
-        noiseSuppression: true,
-      },
-    });
-
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    this.audioCtx = new AudioContextClass({ sampleRate: 16000 });
-    const source = this.audioCtx.createMediaStreamSource(this.mediaStream);
-
-    this.processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
-    this.processor.onaudioprocess = (e) => {
-      const data = e.inputBuffer.getChannelData(0);
-      this.buffers.push(new Float32Array(data));
-    };
-
-    source.connect(this.processor);
-    this.processor.connect(this.audioCtx.destination);
-  }
-
-  async stop() {
-    if (this.processor) {
-      try { this.processor.disconnect(); } catch {}
-      this.processor.onaudioprocess = null;
-      this.processor = null;
-    }
-    if (this.mediaStream) {
-      try {
-        this.mediaStream.getTracks().forEach((track) => track.stop());
-      } catch {}
-      this.mediaStream = null;
-    }
-    if (this.audioCtx && this.audioCtx.state !== "closed") {
-      try { await this.audioCtx.close(); } catch {}
-      this.audioCtx = null;
-    }
-
-    const totalLen = this.buffers.reduce((acc, b) => acc + b.length, 0);
-    const merged = new Float32Array(totalLen);
-    let offset = 0;
-    for (const b of this.buffers) {
-      merged.set(b, offset);
-      offset += b.length;
-    }
-
-    return this.encodeWavBlob(merged, 16000);
-  }
-
-  encodeWavBlob(samples, sampleRate) {
-    const buffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(buffer);
-
-    const writeStr = (v, off, str) => {
-      for (let i = 0; i < str.length; i++) {
-        v.setUint8(off + i, str.charCodeAt(i));
-      }
-    };
-
-    writeStr(view, 0, "RIFF");
-    view.setUint32(4, 36 + samples.length * 2, true);
-    writeStr(view, 8, "WAVE");
-
-    writeStr(view, 12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // Mono
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-
-    writeStr(view, 36, "data");
-    view.setUint32(40, samples.length * 2, true);
-
-    let idx = 44;
-    for (let i = 0; i < samples.length; i++) {
-      let s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(idx, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      idx += 2;
-    }
-
-    return new Blob([view], { type: "audio/wav" });
-  }
-}
 
 export default function Chatbot() {
   const { user, lang, t } = useApp();
@@ -327,6 +102,21 @@ export default function Chatbot() {
     };
   }, []);
 
+  // Pre-load voices on component mount
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
+    };
+  }, []);
+
   // Text-to-Speech (Read Aloud)
   const speakMessage = useCallback(
     (text, idx, forcedLang) => {
@@ -338,20 +128,19 @@ export default function Chatbot() {
       const activeLang = forcedLang || lang;
 
       // If clicked on active message without forcedLang, stop it
-      if (speakingIdx === idx && !forcedLang) {
-        window.speechSynthesis.cancel();
+      if (speakingIdxRef.current === idx && !forcedLang) {
+        window._amActiveUtterance = null;
+        try { window.speechSynthesis.cancel(); } catch {}
         setSpeakingIdx(null);
         return;
       }
-
-      window.speechSynthesis.cancel();
 
       let textToSpeak = cleanTextForSpeech(text);
       if (!textToSpeak) return;
 
       const { voice, isNative } = findMatchingVoice(activeLang);
 
-      // If speaking Kannada and Windows has no Kannada voice pack installed,
+      // If speaking Kannada and system has no Kannada voice pack installed,
       // use clear phonetic syllables so Indian English voice speaks audibly
       if (activeLang === "kn" && !isNative) {
         textToSpeak = knToPhoneticRoman(textToSpeak);
@@ -359,47 +148,60 @@ export default function Chatbot() {
 
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
       const bcp47 = LANG_TO_BCP47[activeLang] || "en-US";
-      utterance.lang = bcp47;
       utterance.rate = 0.92;
 
       if (voice) {
         utterance.voice = voice;
-        utterance.lang = voice.lang || bcp47;
+        // Set utterance.lang to voice.lang if not native so browser doesn't reject synthesis
+        utterance.lang = isNative ? (voice.lang || bcp47) : (voice.lang || "en-IN");
+      } else {
+        utterance.lang = bcp47;
       }
 
-      utterance.onstart = () => setSpeakingIdx(idx);
-      utterance.onend = () => setSpeakingIdx(null);
+      utterance.onstart = () => {
+        setSpeakingIdx(idx);
+      };
+      utterance.onend = () => {
+        window._amActiveUtterance = null;
+        setSpeakingIdx(null);
+      };
       utterance.onerror = (e) => {
+        window._amActiveUtterance = null;
         setSpeakingIdx(null);
         if (e.error !== "interrupted" && e.error !== "canceled") {
           console.warn("Speech playback:", e.error);
         }
       };
 
-      if (window.speechSynthesis.getVoices().length === 0) {
-        window.speechSynthesis.onvoiceschanged = () => {
-          window.speechSynthesis.onvoiceschanged = null;
-          const v = findMatchingVoice(activeLang);
-          if (v.voice) utterance.voice = v.voice;
-          window.speechSynthesis.speak(utterance);
-        };
-      } else {
-        window.speechSynthesis.speak(utterance);
-      }
+      playUtteranceSafe(utterance);
     },
-    [lang, speakingIdx]
+    [lang]
   );
+
+  // Keep a stable ref to speakMessage for language-switch resumption
+  const speakMessageRef = useRef(speakMessage);
+  speakMessageRef.current = speakMessage;
+
+  // Track previous language so language effect ONLY runs when lang actually changes
+  const prevLangRef = useRef(lang);
 
   // CRITICAL REQUIREMENT:
   // When language changes from settings / navbar dropdown:
   // 1. Immediately update EVERY message in the chat feed to the newly selected language.
   // 2. If a message is currently playing via "Read Aloud", switch voice and continue reading in the new language!
   useEffect(() => {
+    // Only execute when language actually changes!
+    if (prevLangRef.current === lang) {
+      return;
+    }
+    prevLangRef.current = lang;
+
     const currentlySpeaking = speakingIdxRef.current;
 
     // Stop previous voice
+    window._amActiveUtterance = null;
     if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+      try { window.speechSynthesis.cancel(); } catch {}
     }
 
     // Immediately translate every message in the chat history
@@ -433,14 +235,14 @@ export default function Chatbot() {
             const newText = targetMsg.isWelcome
               ? getWelcomeContent(lang)
               : (targetMsg.replies && targetMsg.replies[lang]) || targetMsg.content;
-            speakMessage(newText, currentlySpeaking, lang);
+            speakMessageRef.current(newText, currentlySpeaking, lang);
           }
           return latest;
         });
       }, 150);
       return () => clearTimeout(timer);
     }
-  }, [lang, getWelcomeContent, speakMessage]);
+  }, [lang, getWelcomeContent]);
 
   // Copy message text
   const copyMessage = (text) => {

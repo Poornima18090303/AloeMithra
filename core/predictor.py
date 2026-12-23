@@ -30,6 +30,24 @@ MODEL_LOAD_ERROR: Optional[str] = None
 MODEL_LOAD_STATUS: str = "NOT_LOADED"
 
 
+def _ensure_accessible_keras_home() -> None:
+    """Use workspace .keras directory if user home .keras is not accessible."""
+    if os.environ.get("KERAS_HOME"):
+        return
+    home_keras = Path.home() / ".keras"
+    local_keras = BASE_DIR / ".keras"
+    try:
+        keras_json = home_keras / "keras.json"
+        if keras_json.exists():
+            with open(keras_json, "r", encoding="utf-8"):
+                pass
+        elif not os.access(home_keras if home_keras.exists() else Path.home(), os.W_OK):
+            raise PermissionError("Home directory is not writable")
+    except OSError:
+        if local_keras.exists():
+            os.environ["KERAS_HOME"] = str(local_keras)
+
+
 def get_model():
     """Attempt to load the Keras 3 model if available, recording any diagnostic errors."""
     global _model, MODEL_LOAD_ERROR, MODEL_LOAD_STATUS
@@ -42,6 +60,7 @@ def get_model():
         return None
 
     try:
+        _ensure_accessible_keras_home()
         import keras
         _model = keras.models.load_model(str(MODEL_PATH))
         MODEL_LOAD_STATUS = "LOADED_SUCCESSFULLY"

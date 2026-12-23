@@ -26,16 +26,24 @@ function HistoryScreen({ user }) {
   }, []);
 
   const handleDelete = async (id) => {
-    await deleteRecord(id);
-    setRecords((r) => r.filter((x) => x.id !== id));
-    toast.success("Record deleted.");
+    try {
+      await deleteRecord(id);
+      setRecords((r) => r.filter((x) => x.id !== id));
+      toast.success("Record deleted.");
+    } catch {
+      toast.error("Could not delete record.");
+    }
   };
 
   const handleClearAll = async () => {
     if (!window.confirm(t("history_clear_confirm", "Are you sure you want to permanently delete all history records?"))) return;
-    await clearHistory();
-    setRecords([]);
-    toast.success("History cleared.");
+    try {
+      await clearHistory();
+      setRecords([]);
+      toast.success("History cleared.");
+    } catch {
+      toast.error("Could not clear history.");
+    }
   };
 
   if (loading) return <div className="spinner" style={{ marginTop: "3rem" }} />;

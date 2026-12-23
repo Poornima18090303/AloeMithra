@@ -26,7 +26,7 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _fuzzy_in(word: str, text: str, threshold: float = 0.72) -> bool:
+def _fuzzy_in(word: str, text: str, threshold: float = 0.80) -> bool:
     """Return True if `word` appears in `text` with >= threshold similarity to any token."""
     tokens = text.split()
     for token in tokens:
@@ -35,25 +35,22 @@ def _fuzzy_in(word: str, text: str, threshold: float = 0.72) -> bool:
     return False
 
 
-def _any_keyword(keywords: list[str], msg: str) -> bool:
+def _any_keyword(keywords: list[str], msg: str, allow_fuzzy: bool = True) -> bool:
     """
     Check if any keyword from the list appears in msg.
     Handles:
-      - exact substring match (fast path)
-      - fuzzy match for single English words (handles typos)
       - Unicode substring match for Kannada / Hindi phrases
+      - Word-boundary match for ASCII words/phrases (prevents 'hi' matching 'this'/'white')
+      - Fuzzy match for longer single English words (handles typos without matching 'howdy' to 'how')
     """
     for kw in keywords:
-        # For short non-ASCII phrases (Kannada/Hindi) use exact substring
         if any(ord(c) > 127 for c in kw):
             if kw in msg:
                 return True
         else:
-            # Exact substring match first
-            if kw in msg:
+            if re.search(rf"\b{re.escape(kw)}\b", msg):
                 return True
-            # Fuzzy match only for single words (avoid fuzzy on long phrases)
-            if " " not in kw and len(kw) >= 4:
+            if allow_fuzzy and " " not in kw and len(kw) >= 5:
                 if _fuzzy_in(kw, msg):
                     return True
     return False
@@ -72,12 +69,12 @@ RUST_KW = [
     "alo rust", "rust treatment", "rust cure", "rust symptom",
     "rust on leaf", "rust on aloe",
     # Kannada script
-    "ತುಕ್ಕು", "ತುಕ್ಕು ರೋಗ", "ಆಲೋ ತುಕ್ಕು", "ಕಿತ್ತಳೆ ಚುಕ್ಕೆ",
+    "ತುಕ್ಕು", "ತುಕ್ಕು ರೋಗ", "ಆಲೋ ತುಕ್ಕು", "ಅಲೋ ರಸ್ಟ್", "ರಸ್ಟ್", "ಕಿತ್ತಳೆ ಚುಕ್ಕೆ",
     "ಕಂದು ಗುಳ್ಳೆ", "ಶಿಲೀಂಧ್ರ ರೋಗ",
     # Romanized Kannada
     "tukku", "tukku roga", "thukku", "thukku roga", "kendale",
     # Hindi script & Romanized
-    "जंग", "रतुआ", "एलो रस्ट", "नारंगी धब्बे", "भूरे उभार", "फंगल धब्बे",
+    "जंग", "रतुआ", "एलो रस्ट", "रस्ट", "गेरुआ", "नारंगी धब्बे", "भूरे उभार", "फंगल धब्बे",
     "पत्ती पर जंग", "जंग रोग", "jang", "jung", "ratua", "gerua",
 ]
 
@@ -89,12 +86,12 @@ ANTHR_KW = [
     "dark spot", "wet spot", "rotting spot", "leaf rot", "anthracnose cure",
     "anthracnose treatment", "anthracnose symptom",
     # Kannada script
-    "ಆಂಥ್ರಾಕ್ನೋಸ್", "ಕಪ್ಪು ಚುಕ್ಕೆ", "ಮುಳುಗಿದ ಚುಕ್ಕೆ", "ನೀರಿನ ಕಲೆ",
+    "ಆಂಥ್ರಾಕ್ನೋಸ್", "ಕಪ್ಪು ಚುಕ್ಕೆ", "ಕಪ್ಪು ಕಲೆ", "ಮುಳುಗಿದ ಚುಕ್ಕೆ", "ನೀರಿನ ಕಲೆ",
     "ತೇವ ಕಲೆ", "ಕಪ್ಪು ಕಲೆ ರೋಗ",
     # Romanized Kannada
     "anthracnose", "kappu chukke", "neerina kale", "anthrac",
     # Hindi script & Romanized
-    "एन्थ्रेकनोज", "काला धब्बा", "धंसे धब्बे", "पानी भरे धब्बे",
+    "एन्थ्रेकनोज", "एंथ्रेक्नोज़", "एंथ्रेक्नोज", "काला धब्बा", "धंसे धब्बे", "पानी भरे धब्बे",
     "गहरे घाव", "काले धब्बे", "kala dhabba", "anthracnose",
 ]
 
@@ -110,7 +107,7 @@ LEAFSPOT_KW = [
     # Romanized Kannada
     "ele chukke", "ele mele chukke", "chukke roga", "leaf spot",
     # Hindi script & Romanized
-    "पत्ती धब्बा", "पत्ते पर धब्बा", "भूरे गोल धब्बे", "पीला घेरा",
+    "पत्ती धब्बा", "पत्ती का धब्बा", "पत्ते पर धब्बा", "भूरे गोल धब्बे", "पीला घेरा",
     "धब्बे रोग", "लीफ स्पॉट", "patti dhabba", "patte par dhabba",
 ]
 
@@ -120,14 +117,14 @@ SUNBURN_KW = [
     "sunburn", "sun burn", "sun damage", "uv damage", "solar", "bleached leaf",
     "bronze leaf", "red leaf", "brown tip", "white patch", "scorched", "burnt leaf",
     "sunscorch", "sun scorch", "too much sun", "sun stress", "light burn",
-    "heat damage", "heat stress", "sunburn treatment", "sunburn cure",
+    "heat damage", "heat stress", "sunburn treatment", "sunburn cure", "sun exposure",
     # Kannada script
-    "ಸೂರ್ಯ ಬೆಂಕಿ", "ಸನ್‌ಬರ್ನ್", "ಬಿಸಿಲು ಹಾನಿ", "ಎಲೆ ಸುಡುವಿಕೆ",
-    "ಕೆಂಪು ಎಲೆ", "ಬೆಳ್ಳನೆ ಎಲೆ", "ಶಾಖ ಒತ್ತಡ",
+    "ಸೂರ್ಯ ಬೆಂಕಿ", "ಸನ್‌ಬರ್ನ್", "ಸನ್ಬರ್ನ್", "ಬಿಸಿಲು", "ಬಿಸಿಲಿನಿಂದ", "ಬಿಸಿಲು ಹಾನಿ", "ಎಲೆ ಸುಡುವಿಕೆ",
+    "ಕೆಂಪು ಎಲೆ", "ಕೆಂಪಾಗಿದೆ", "ಬೆಳ್ಳನೆ ಎಲೆ", "ಶಾಖ ಒತ್ತಡ",
     # Romanized Kannada
     "sunburn", "bisilu", "bisilu hani", "soorya benki", "sun burn",
     # Hindi script & Romanized
-    "धूप से जलन", "सनबर्न", "धूप की क्षति", "झुलसी पत्ती", "लाल पत्ती",
+    "धूप से जलन", "धूप से", "सनबर्न", "धूप की क्षति", "झुलसी पत्ती", "झुलसना", "लाल पत्ती",
     "सफेद धब्बा", "गर्मी से नुकसान", "यूवी नुकसान", "dhoop se jalan", "sunburn",
 ]
 
@@ -138,14 +135,14 @@ HEALTHY_KW = [
     "fertiliser", "fertilizer", "care", "grow", "light", "sunlight",
     "repot", "drainage", "how to grow", "how to care", "aloe care",
     "general care", "prevent disease", "prevention", "maintenance",
-    "healthy aloe", "keep healthy", "potting mix",
+    "healthy aloe", "keep healthy", "potting mix", "root rot",
     # Kannada script
-    "ಆರೋಗ್ಯಕರ", "ನೀರು ಹಾಕುವುದು", "ಮಣ್ಣು", "ಬೆಳಕು", "ಗೊಬ್ಬರ",
+    "ಆರೋಗ್ಯಕರ", "ನೀರು", "ನೀರು ಹಾಕುವುದು", "ಮಣ್ಣು", "ಕುಂಡ", "ಬೇರು", "ಬೆಳಕು", "ಗೊಬ್ಬರ",
     "ಆಲೋ ವೇರಾ ಆರೈಕೆ", "ತಡೆಗಟ್ಟುವಿಕೆ", "ನಿರ್ವಹಣೆ",
     # Romanized Kannada
     "aarogya", "aarogyakara", "neeru", "mannu", "belaku", "gobbera", "aaraike",
     # Hindi script & Romanized
-    "स्वस्थ", "पानी देना", "मिट्टी", "रोशनी", "खाद", "देखभाल",
+    "स्वस्थ", "पानी", "पानी देना", "मिट्टी", "गमला", "गमले", "जड़", "रोशनी", "खाद", "देखभाल",
     "एलो वेरा की देखभाल", "रोकथाम", "रखरखाव", "paani", "mitti", "dekhbhal",
 ]
 
@@ -476,15 +473,9 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
     original = user_msg.strip()
     msg = _normalize(user_msg)
 
-    # 1. Greeting
-    if _any_keyword(GREET_KW, msg):
-        if lang == "kn":
-            return _greeting_reply_kn()
-        if lang == "hi":
-            return _greeting_reply_hi()
-        return _greeting_reply()
-
-    # 2. Aloe Rust — check before leaf spot to avoid partial matches
+    # 1. Specific condition & care topics (checked BEFORE generic greetings so
+    #    phrases like "Hi, how do I treat aloe rust?" answer the actual question)
+    # 1a. Aloe Rust — check before leaf spot to avoid partial matches
     if _any_keyword(RUST_KW, msg):
         if lang == "kn":
             return _rust_reply_kn()
@@ -492,7 +483,7 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
             return _rust_reply_hi()
         return _rust_reply()
 
-    # 3. Anthracnose
+    # 1b. Anthracnose
     if _any_keyword(ANTHR_KW, msg):
         if lang == "kn":
             return _anthracnose_reply_kn()
@@ -500,7 +491,7 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
             return _anthracnose_reply_hi()
         return _anthracnose_reply()
 
-    # 4. Leaf Spot
+    # 1c. Leaf Spot
     if _any_keyword(LEAFSPOT_KW, msg):
         if lang == "kn":
             return _leafspot_reply_kn()
@@ -508,7 +499,7 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
             return _leafspot_reply_hi()
         return _leafspot_reply()
 
-    # 5. Sunburn
+    # 1d. Sunburn
     if _any_keyword(SUNBURN_KW, msg):
         if lang == "kn":
             return _sunburn_reply_kn()
@@ -516,7 +507,7 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
             return _sunburn_reply_hi()
         return _sunburn_reply()
 
-    # 6. Healthy / General Care
+    # 1e. Healthy / General Care
     if _any_keyword(HEALTHY_KW, msg):
         if lang == "kn":
             return _healthy_reply_kn()
@@ -524,7 +515,15 @@ def generate_bot_reply(user_msg: str, lang: str = "en") -> str:
             return _healthy_reply_hi()
         return _healthy_reply()
 
-    # 7. Generic symptom or treatment question — give menu
+    # 2. Greeting (exact word match only — no fuzzy matching on short greeting words)
+    if _any_keyword(GREET_KW, msg, allow_fuzzy=False):
+        if lang == "kn":
+            return _greeting_reply_kn()
+        if lang == "hi":
+            return _greeting_reply_hi()
+        return _greeting_reply()
+
+    # 3. Generic symptom or treatment question — give menu
     if _any_keyword(SYMPTOM_KW + TREATMENT_KW, msg):
         if lang == "kn":
             return _greeting_reply_kn()

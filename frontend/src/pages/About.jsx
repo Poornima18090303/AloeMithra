@@ -1,15 +1,31 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { signOut as apiSignOut } from "../api/client";
 import toast from "react-hot-toast";
 
 export default function About() {
   const { user, setUser, lang, setLang, t } = useApp();
+  const location = useLocation();
+  const [techOpen, setTechOpen] = useState(location.hash === "#tech");
+
+  useEffect(() => {
+    if (location.hash === "#tech") {
+      setTechOpen(true);
+      setTimeout(() => {
+        document.getElementById("tech")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    }
+  }, [location.hash]);
 
   const handleSignOut = async () => {
-    await apiSignOut();
-    setUser(null);
-    toast.success(t("auth_btn_signout", "Signed out successfully."));
+    try {
+      await apiSignOut();
+      setUser(null);
+      toast.success(t("auth_btn_signout", "Signed out successfully."));
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    }
   };
 
   return (
@@ -167,6 +183,9 @@ export default function About() {
 
       {/* Developer & Technical Specifications (Collapsible / Tucked Away) */}
       <details
+        id="tech"
+        open={techOpen}
+        onToggle={(e) => setTechOpen(e.currentTarget.open)}
         className="card"
         style={{
           marginBottom: "1.5rem",

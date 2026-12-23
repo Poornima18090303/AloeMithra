@@ -1,92 +1,16 @@
 import React, { useState, useRef, useEffect } from "react";
 import { chatMessage, transcribeAudio } from "../api/client";
 import { useApp } from "../context/AppContext";
+import {
+  LANG_TO_BCP47,
+  cleanTextForSpeech,
+  knToPhoneticRoman,
+  findMatchingVoice,
+  playUtteranceSafe,
+  AudioWavRecorder,
+} from "../utils/speech";
 import ReactMarkdown from "react-markdown";
 import toast from "react-hot-toast";
-
-// ── Standard Web Audio API 16kHz PCM WAV Recorder ─────────────────────────
-// Same recorder used in Chatbot.jsx — works in Chrome, Edge, Firefox, Safari
-class AudioWavRecorder {
-  constructor() {
-    this.audioCtx = null;
-    this.mediaStream = null;
-    this.processor = null;
-    this.buffers = [];
-  }
-
-  async start() {
-    this.buffers = [];
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true },
-    });
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    this.audioCtx = new AudioContextClass({ sampleRate: 16000 });
-    const source = this.audioCtx.createMediaStreamSource(this.mediaStream);
-    this.processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
-    this.processor.onaudioprocess = (e) => {
-      this.buffers.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    };
-    source.connect(this.processor);
-    this.processor.connect(this.audioCtx.destination);
-  }
-
-  async stop() {
-    if (this.processor) {
-      try { this.processor.disconnect(); } catch {}
-      this.processor.onaudioprocess = null;
-      this.processor = null;
-    }
-    if (this.mediaStream) {
-      try { this.mediaStream.getTracks().forEach((t) => t.stop()); } catch {}
-      this.mediaStream = null;
-    }
-    if (this.audioCtx && this.audioCtx.state !== "closed") {
-      try { await this.audioCtx.close(); } catch {}
-      this.audioCtx = null;
-    }
-    const totalLen = this.buffers.reduce((a, b) => a + b.length, 0);
-    const merged = new Float32Array(totalLen);
-    let off = 0;
-    for (const b of this.buffers) { merged.set(b, off); off += b.length; }
-    return this._encodeWav(merged, 16000);
-  }
-
-  _encodeWav(samples, sr) {
-    const buf = new ArrayBuffer(44 + samples.length * 2);
-    const v = new DataView(buf);
-    const w = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
-    w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVE");
-    w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-    w(36, "data"); v.setUint32(40, samples.length * 2, true);
-    let idx = 44;
-    for (let i = 0; i < samples.length; i++) {
-      const s = Math.max(-1, Math.min(1, samples[i]));
-      v.setInt16(idx, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      idx += 2;
-    }
-    return new Blob([v], { type: "audio/wav" });
-  }
-}
-
-// ── Voice chooser (matches Chatbot.jsx) ──────────────────────────────────
-function findMatchingVoice(targetLang) {
-  if (!("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  const bcp47 = targetLang === "kn" ? "kn-in" : targetLang === "hi" ? "hi-in" : "en-us";
-  const prefix = targetLang === "kn" ? "kn" : targetLang === "hi" ? "hi" : "en";
-  const keyword = targetLang === "kn" ? "kannada" : targetLang === "hi" ? "hindi" : "english";
-  return (
-    voices.find((v) => v.lang?.toLowerCase() === bcp47) ||
-    voices.find((v) => v.lang?.toLowerCase().startsWith(prefix)) ||
-    voices.find((v) => v.name?.toLowerCase().includes(keyword)) ||
-    (targetLang !== "en" ? voices.find((v) => v.lang?.toLowerCase() === "en-in") : null) ||
-    voices.find((v) => v.default) ||
-    voices[0] ||
-    null
-  );
-}
 
 export default function VoiceAssistant() {
   const { lang, t } = useApp();
@@ -118,6 +42,19 @@ export default function VoiceAssistant() {
     setSpeaking(false);
   }, [lang]);
 
+  // Pre-load voices on mount
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const loadVoices = () => window.speechSynthesis.getVoices();
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
+    };
+  }, []);
+
   // ── Ask the AI assistant ──────────────────────────────────────────────
   const ask = async (qText) => {
     const text = (qText || query).trim();
@@ -131,7 +68,7 @@ export default function VoiceAssistant() {
       const reply = (data.replies && data.replies[lang]) || data.reply || "";
       setResp(reply);
       // Auto-read the response aloud
-      speakText(reply);
+      speakText(reply, true);
     } catch {
       toast.error(
         lang === "kn" ? "ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ." :
@@ -144,39 +81,48 @@ export default function VoiceAssistant() {
   };
 
   // ── TTS Read Aloud ───────────────────────────────────────────────────
-  const speakText = (rawText) => {
+  const speakText = (rawText, forcePlay = false) => {
     if (!("speechSynthesis" in window)) {
       toast.error("Text-to-speech is not supported in this browser.");
       return;
     }
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
+    if (isSpeaking && !forcePlay) {
+      window._amActiveUtterance = null;
+      try { window.speechSynthesis.cancel(); } catch {}
       setSpeaking(false);
       return;
     }
-    window.speechSynthesis.cancel();
-    const cleanText = rawText.replace(/[*#_~`>•\-]/g, " ").replace(/\s+/g, " ").trim();
-    if (!cleanText) return;
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const bcp47 = lang === "kn" ? "kn-IN" : lang === "hi" ? "hi-IN" : "en-US";
-    utterance.lang = bcp47;
-    utterance.rate = 0.92;
-    const trySpeak = () => {
-      const v = findMatchingVoice(lang);
-      if (v) { utterance.voice = v; utterance.lang = v.lang || bcp47; }
-      utterance.onstart = () => setSpeaking(true);
-      utterance.onend   = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
-      window.speechSynthesis.speak(utterance);
-    };
-    if (window.speechSynthesis.getVoices().length === 0) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.onvoiceschanged = null;
-        trySpeak();
-      };
-    } else {
-      trySpeak();
+
+    let textToSpeak = cleanTextForSpeech(rawText);
+    if (!textToSpeak) return;
+
+    const { voice, isNative } = findMatchingVoice(lang);
+    if (lang === "kn" && !isNative) {
+      textToSpeak = knToPhoneticRoman(textToSpeak);
     }
+
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    const bcp47 = LANG_TO_BCP47[lang] || "en-US";
+    utterance.rate = 0.92;
+
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = isNative ? (voice.lang || bcp47) : (voice.lang || "en-IN");
+    } else {
+      utterance.lang = bcp47;
+    }
+
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => {
+      window._amActiveUtterance = null;
+      setSpeaking(false);
+    };
+    utterance.onerror = () => {
+      window._amActiveUtterance = null;
+      setSpeaking(false);
+    };
+
+    playUtteranceSafe(utterance);
   };
 
   // ── Stop & transcribe mic recording ─────────────────────────────────

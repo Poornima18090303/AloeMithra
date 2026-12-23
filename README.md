@@ -1,97 +1,121 @@
-<<<<<<< HEAD
 # AloeMithra 🌿
 
-**AloeMithra** is a mobile-first web application designed to detect Aloe vera leaf health conditions from photographs and provide research-based management guidance.
+**AloeMithra** is a full-stack, mobile-first AI web and Android application for detecting Aloe vera (*Aloe barbadensis Miller*) leaf conditions from photographs and providing research-backed care guidance.
 
 ---
 
-## Current Status: All Phases (1 through 5) Completed 🎉
+## Key Features
 
-### Phase 1: Foundation, Inference & Status Handling
-- **Mobile-First Interface**: Clean centered layout, large buttons, photography tips, camera capture (`st.camera_input`), and file uploader.
-- **Strict Status Handling**: All 4 contract statuses (`confident`, `possible`, `retake_low_confidence`, `retake_no_leaf`) handled per research constraints.
-- **Safety Knowledge Base (`data/knowledge_base/*.json`)**: Generic safe steps only, `DRAFT_NEEDS_EXPERT_REVIEW`, non-fungicide sunburn rule, preventive-only healthy rule.
-- **Decoupled Predictor (`core/predictor.py`)**: UI completely decoupled from ML inference.
+- **Leaf Condition Detection (`core/predictor.py`)**: Classifies leaf images across 5 conditions (**Aloe Rust**, **Anthracnose**, **Leaf Spot**, **Sunburn**, and **Healthy**) using a fine-tuned **EfficientNetB0** Keras 3 model (`224×224`).
+- **Honest Confidence & Status Contract**: Enforces 4 prediction states (`confident`, `possible`, `retake_low_confidence`, `retake_no_leaf`), withholding diagnosis names and treatments when confidence is low.
+- **Research-Safe Knowledge Base (`data/knowledge_base/*.json`)**: Validated JSON profiles organized into Sanitation, Cultural, Biological, Chemical, and Precautions tabs—enforcing `DRAFT_NEEDS_EXPERT_REVIEW`, no fungicides for abiotic sunburn, and preventive-only care for healthy leaves.
+- **Multilingual Support (EN / KN / HI)**: Synchronized English, Kannada (`ಕನ್ನಡ`), and Hindi (`हिन्दी`) translations across the UI, chatbot, and voice assistant, with per-user language persistence.
+- **AI Chatbot & Voice Assistant (`core/assistant.py`)**: Typo-tolerant, multilingual assistant with browser microphone capture (`WAV` transcription via `/api/transcribe`) and text-to-speech read-aloud.
+- **Privacy-First Accounts & History (`core/auth.py`, `core/db.py`)**: `bcrypt`-hashed passwords stored in SQLite (`data/aloemithra.db`). Leaf photo thumbnails are saved **only** when the user explicitly checks *"Save my photo in my history"*.
+- **Mobile & Android Ready**: Responsive React UI with mobile bottom navigation and a Capacitor Android wrapper (`frontend/android`).
 
-### Phase 2: Accounts, SQLite Database & History Tracking
-- **SQLite Database (`core/db.py`)**: Local database at `data/aloemithra.db` storing users and leaf analysis history.
-- **Secure Authentication (`core/auth.py`)**: Passwords hashed with `bcrypt`, never saved in plain text.
-- **Photo Consent Enforcement**: Uploaded photos are converted to thumbnails and saved in history **only if the user explicitly checks** *"Save my photo in my history"*; otherwise, only the numerical diagnosis is stored to protect privacy.
-- **History Management (`pages/2_History.py`)**: Users can review their past diagnoses, view dates and thumbnails, delete individual records, or clear all history.
+---
 
-### Phase 3: Knowledge-Base Polish & Result Page Layout
-- **Knowledge Base Validation (`core/knowledge.py`)**: Strict schema validator (`validate_kb_entry`) verifying all 5 conditions, status `DRAFT_NEEDS_EXPERT_REVIEW`, placeholder requirements, and safety checks.
-- **Polished Result Layout (`pages/1_Analyze.py`)**:
-  - Honest confidence meter with percentage display.
-  - Clear condition badge, category (`Disease`, `Environmental`, `Healthy`), and expert review tag.
-  - Dedicated tabs for Sanitation, Cultural, Biological, Chemical, and Precautions.
-  - Categorized Evidence Level tags (`Aloe-specific`, `General plant pathology`, `None`) and expandable scientific citations.
-  - Post-analysis quick action buttons ("Analyze Another Leaf" & "View My History").
-  - Mandatory agricultural disclaimer banner.
+## Tech Stack
 
-### Phase 4: Language Switching Polish (Kannada & Hindi)
-- **Zero Hard-Coded UI Text**: Full key parity across English (`locales/en.json`), Kannada (`locales/kn.json`), and Hindi (`locales/hi.json`).
-- **Review Marker**: Kannada and Hindi files marked with `_meta: "NEEDS_NATIVE_REVIEW"`.
-- **User Profile Language Persistence**: Selected language persists in the user's database profile and reloads upon login.
-
-### Phase 5: Mobile-Friendly Polish, About Page & End-to-End Tests
-- **About Page (`pages/3_About.py`)**: Details project background, EfficientNetB0 Keras 3 architecture, the **83% validation accuracy**, and explicitly notes that the model was trained on dark plain backgrounds and has not been tested on real field photos.
-- **Comprehensive Test Suite**: 28 automated unit and end-to-end integration tests passing via `pytest`.
+- **Frontend**: React 19, Vite 8, React Router, Axios, Capacitor 8/9 (Android)
+- **Backend**: Python 3.12, Flask, Flask-CORS, SpeechRecognition, Pillow
+- **ML / Inference**: TensorFlow 2.17, Keras 3 (`models/effb0_224_fullft_noweights.keras` + `.tflite`)
+- **Database & Auth**: SQLite (`data/aloemithra.db`), `bcrypt`
 
 ---
 
 ## Quickstart
 
-### 1. Requirements & Dependencies
-Ensure Python 3.10+ (tested on Python 3.12.5) is installed. Install dependencies:
+### 1. Prerequisites
+- **Python 3.10+** (tested on Python 3.12.5)
+- **Node.js 18+** and `npm`
+
+### 2. Install Dependencies
 ```bash
+# Python backend dependencies
 pip install -r requirements.txt
+pip install flask flask-cors SpeechRecognition tensorflow keras numpy
+
+# Frontend dependencies
+cd frontend
+npm install
+cd ..
 ```
 
-### 2. Run Tests (Mock Predictor)
-Verify all status handling and safety constraints without needing a GPU or trained model weights:
-```bash
-python -m pytest tests/ -v
-```
+### 3. Run the Application
 
-### 3. Run the App (One-Click Launch)
+#### Option A: One-Click Launch (Windows)
+Open **Windows File Explorer**, navigate to the project folder, and double-click `start_aloemithra.bat` (clicking it inside a code editor opens the file for viewing instead of executing it).
+- Backend API: `http://127.0.0.1:5000`
+- Web App: `http://localhost:5173`
 
-#### Option A: Quick 1-Click Launch (Windows)
-Double-click the [`start_aloemithra.bat`](file:///e:/AloeMithra/start_aloemithra.bat) file in the project folder. It will automatically start the Flask AI backend, the React frontend, and open your browser at:
-`http://localhost:5173`
-
-To stop the servers at any time, double-click [`stop_aloemithra.bat`](file:///e:/AloeMithra/stop_aloemithra.bat).
+To stop both servers, double-click `stop_aloemithra.bat` in File Explorer.
 
 #### Option B: Terminal Launch
-1. **Start the AI Backend** (in one terminal):
+1. **Start the Flask AI Backend** (Terminal 1):
    ```bash
    python api/app.py
    ```
-2. **Start the React Frontend** (in a second terminal):
+2. **Start the React Frontend** (Terminal 2):
    ```bash
    cd frontend
    npm run dev
    ```
-3. Open your browser at `http://localhost:5173`.
+3. Open `http://localhost:5173` in your browser.
+
+### 4. Build for Production / Android (Capacitor)
+```bash
+cd frontend
+npm run build
+npx cap sync android
+```
 
 ---
 
-## Predictor Contract
+## Running Tests
 
-The prediction function in `core/predictor.py` adheres to the following contract:
+Run the automated test suite (`pytest`):
+```bash
+python -m pytest tests/ -v
+```
+The suite validates authentication & history privacy rules, knowledge-base schema & safety constraints, locale key parity, multilingual assistant routing, Flask API flows, and the predictor contract.
 
+---
+
+## API Overview
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/health` | `GET` | Backend health check |
+| `/api/analyze` | `POST` | Multipart leaf image upload (`image`, `consent_photo`) |
+| `/api/knowledge` | `GET` | List all validated condition profiles |
+| `/api/knowledge/<slug>` | `GET` | Fetch condition details and management steps |
+| `/api/chat` | `POST` | Multilingual plant care assistant (`message`, `lang`) |
+| `/api/transcribe` | `POST` | Speech-to-text WAV audio transcription (`audio`, `lang`) |
+| `/api/auth/signup`, `/api/auth/signin`, `/api/auth/signout`, `/api/auth/me` | `POST` / `GET` | Session authentication |
+| `/api/history`, `/api/history/<id>` | `GET` / `DELETE` | User diagnosis history management |
+| `/api/locales`, `/api/locales/<lang>` | `GET` | Supported languages and translation bundles |
+
+### Predictor Contract (`core/predictor.py`)
 ```python
 predict(PIL_image) -> {
     "status": "confident" | "possible" | "retake_low_confidence" | "retake_no_leaf",
     "confidence": float,           # 0.0 to 1.0
-    "label": str,                  # Omitted when status is retake_low_confidence
+    "label": str,                  # Omitted when status == "retake_low_confidence"
     "second_label": str,
     "second_confidence": float,    # 0.0 to 1.0
     "probabilities": dict[str, float]
 }
 ```
 
-To use your own predictor implementation, replace or update `core/predictor.py` while keeping this return signature.
+---
+
+## Model Limitations & Safety Disclaimers
+
+- **Training Scope**: The EfficientNetB0 model reached ~83% validation accuracy on photographs of **single leaves placed against plain dark, non-reflective surfaces**. It has **not** been validated on complex open-field backgrounds, soil, or harsh direct glare.
+- **Advisory Only**: Knowledge-base entries carry `DRAFT_NEEDS_EXPERT_REVIEW` and provide general research-based guidance rather than professional agricultural diagnosis.
+- **Illustrative Overlay**: The visual heatmap overlay returned alongside predictions is illustrative and does not represent model-derived Grad-CAM localization.
 
 ---
 
@@ -99,46 +123,38 @@ To use your own predictor implementation, replace or update `core/predictor.py` 
 
 ```text
 AloeMithra/
-├── app.py                      # Home page with hero, navigation, and language selector
-├── pages/
-│   ├── 1_Analyze.py            # Leaf analysis with photo tips, camera/upload & status display
-│   ├── 2_History.py            # Auth (sign-in/sign-up) & saved diagnosis history
-│   ├── 3_About.py              # Settings, project info, model limitations & disclaimers
-│   ├── 4_Chatbot.py            # Conversational chatbot for Aloe vera care questions
-│   └── 5_Voice_Assistant.py    # Voice-style query interface powered by the assistant engine
+├── api/
+│   └── app.py                          # Flask REST API backend
 ├── core/
-│   ├── predictor.py            # Model inference contract & EfficientNetB0 loader
-│   ├── knowledge.py            # Knowledge base reader & schema validator
-│   ├── assistant.py            # Research-safe bot reply engine (shared by Chatbot & Voice)
-│   ├── i18n.py                 # Multi-language translation loader (EN / KN / HI)
-│   ├── db.py                   # SQLite database: users & leaf analysis history
-│   └── auth.py                 # Authentication: bcrypt hashing, sign-in, sign-up, sign-out
+│   ├── assistant.py                    # Multilingual chatbot & voice engine
+│   ├── auth.py                         # bcrypt authentication helpers
+│   ├── db.py                           # SQLite users & analysis history
+│   ├── i18n.py                         # Translation loader (EN / KN / HI)
+│   ├── knowledge.py                    # Knowledge base reader & validator
+│   └── predictor.py                    # EfficientNetB0 inference & contract
 ├── data/
-│   └── knowledge_base/         # Safety-compliant JSON condition profiles
-│       ├── aloe_rust.json
-│       ├── anthracnose.json
-│       ├── healthy.json
-│       ├── leaf_spot.json
-│       └── sunburn.json
-├── locales/                    # Translation files
-│   ├── en.json
-│   ├── kn.json
-│   └── hi.json
+│   ├── aloemithra.db                   # SQLite database
+│   └── knowledge_base/                 # Condition profiles (JSON)
+├── frontend/
+│   ├── android/                        # Capacitor Android project
+│   ├── src/
+│   │   ├── api/client.js               # Axios API client
+│   │   ├── components/                 # Navbar, BottomNav, LandingHero, ManagementTabs
+│   │   ├── context/AppContext.jsx      # Global auth, theme & language state
+│   │   ├── locales/                    # Frontend translations (en, hi, kn)
+│   │   ├── pages/                      # Home, Dashboard, Analyze, History, Chatbot, VoiceAssistant, About, SignIn
+│   │   └── utils/speech.js             # WAV audio recorder & TTS helpers
+│   ├── capacitor.config.json
+│   ├── package.json
+│   └── vite.config.js
+├── locales/                            # Shared backend/Streamlit translations
 ├── models/
-│   └── effb0_224_fullft_noweights.keras
-├── assets/
-│   ├── style.css               # Mobile-first CSS styling
-│   ├── logo.png
-│   ├── bg.jpg
-│   └── dashboard_hero.jpg
-├── tests/
-│   ├── test_status_handling.py
-│   ├── test_phase2_auth_history.py
-│   ├── test_phase3_knowledge_base.py
-│   ├── test_phase4_i18n.py
-│   └── test_phase5_e2e.py
+│   ├── effb0_224_fullft_noweights.keras
+│   └── effb0_224_fullft_noweights.tflite
+├── pages/                              # Legacy Streamlit pages
+├── tests/                              # Automated pytest suite
+├── app.py                              # Legacy Streamlit entrypoint
+├── start_aloemithra.bat                # Windows launcher
+├── stop_aloemithra.bat                 # Windows server stop script
 └── requirements.txt
 ```
-=======
-# AloeMithra
->>>>>>> 086d8377db56b134425f8b4f1219f5aa92eaacd7

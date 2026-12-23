@@ -26,6 +26,20 @@ SUPPORTED_LANGUAGES: Dict[str, str] = {
 
 DEFAULT_LANGUAGE = "en"
 _translations_cache: Dict[str, Dict[str, Any]] = {}
+_active_language: str = DEFAULT_LANGUAGE
+
+
+def _in_streamlit() -> bool:
+    """Return True only when running inside an active Streamlit ScriptRunContext."""
+    if st is None:
+        return False
+    runtime = getattr(st, "runtime", None)
+    if runtime is not None and callable(getattr(runtime, "exists", None)):
+        try:
+            return bool(runtime.exists())
+        except Exception:
+            return False
+    return False
 
 
 def load_locale(lang: str) -> Dict[str, Any]:
@@ -51,18 +65,20 @@ def load_locale(lang: str) -> Dict[str, Any]:
 
 def get_current_language() -> str:
     """Retrieve currently active language code from session state or default."""
-    if st is not None and hasattr(st, "session_state"):
+    if _in_streamlit() and hasattr(st, "session_state"):
         if "language" not in st.session_state:
             st.session_state["language"] = DEFAULT_LANGUAGE
         return st.session_state["language"]
-    return DEFAULT_LANGUAGE
+    return _active_language
 
 
 def set_current_language(lang: str) -> None:
     """Set the active language code and persist to logged in user profile."""
+    global _active_language
     if lang not in SUPPORTED_LANGUAGES:
         lang = DEFAULT_LANGUAGE
-    if st is not None and hasattr(st, "session_state"):
+    _active_language = lang
+    if _in_streamlit() and hasattr(st, "session_state"):
         st.session_state["language"] = lang
         # Sync with authenticated user profile if logged in
         if "user" in st.session_state and st.session_state["user"]:

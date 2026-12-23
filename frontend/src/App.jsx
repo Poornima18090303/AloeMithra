@@ -2,6 +2,7 @@ import React from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import Navbar from "./components/Navbar";
+import BottomNav from "./components/BottomNav";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Analyze from "./pages/Analyze";
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/about"   element={<About />} />
         </Routes>
       </main>
+      <BottomNav />
       <Toaster position="top-right" toastOptions={{ className: "toast" }} />
     </>
   );

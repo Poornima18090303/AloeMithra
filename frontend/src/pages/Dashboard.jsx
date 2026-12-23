@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { analyzeLeaf, getHistory, getCondition } from "../api/client";
@@ -21,6 +21,7 @@ export default function Dashboard() {
   // Analysis state — starts as NULL until user uploads an image
   const [selectedFile, setSelectedFile]   = useState(null);
   const [previewUrl, setPreviewUrl]       = useState(null);
+  const [consentPhoto, setConsentPhoto]   = useState(false);
   const [analyzing, setAnalyzing]         = useState(false);
   const [result, setResult]               = useState(null);
 
@@ -28,59 +29,51 @@ export default function Dashboard() {
   const [conditionKB, setConditionKB]     = useState(null);
   const [loadingKB, setLoadingKB]         = useState(false);
 
-  // Recent history state
-  const [historyItems, setHistoryItems]   = useState([
-    {
-      id: 1,
-      condition: "Aloe Vera Rust",
-      confidence: 0.968,
-      date: "Oct 27, 2026",
-      thumb: "https://images.unsplash.com/photo-1596547609652-9cf5d8d76921?auto=format&fit=crop&w=400&q=80",
-    },
-    {
-      id: 2,
-      condition: "Healthy Plant",
-      confidence: 0.987,
-      date: "Oct 25, 2026",
-      thumb: "https://images.unsplash.com/photo-1509423350716-97f9360b4e09?auto=format&fit=crop&w=400&q=80",
-    },
-    {
-      id: 3,
-      condition: "Aloe Vera Leaf Spot",
-      confidence: 0.941,
-      date: "Oct 22, 2026",
-      thumb: "https://images.unsplash.com/photo-1512428813834-c702c7702b78?auto=format&fit=crop&w=400&q=80",
-    },
-  ]);
+  // Recent history state (real user history when logged in)
+  const [historyItems, setHistoryItems]   = useState([]);
 
   const fileInputRef = useRef(null);
   const treatmentSectionRef = useRef(null);
 
-  // Load real history if user is logged in
-  useEffect(() => {
-    if (user) {
-      getHistory()
-        .then((res) => {
-          if (res.data && res.data.length > 0) {
-            const formatted = res.data.slice(0, 3).map((r) => ({
-              id: r.id,
-              condition: r.condition || "Aloe Vera Leaf",
-              confidence: r.confidence || 0.92,
-              date: r.timestamp?.split(" ")[0] || "Recent",
-              thumb: r.thumbnail
-                ? `data:image/jpeg;base64,${r.thumbnail}`
-                : "https://images.unsplash.com/photo-1596547609652-9cf5d8d76921?auto=format&fit=crop&w=400&q=80",
-            }));
-            setHistoryItems(formatted);
-          }
-        })
-        .catch(() => {});
+  const loadRecentHistory = useCallback(() => {
+    if (!user) {
+      setHistoryItems([]);
+      return;
     }
+    getHistory()
+      .then((res) => {
+        if (Array.isArray(res.data)) {
+          const formatted = res.data.slice(0, 3).map((r) => ({
+            id: r.id,
+            condition: r.condition || "Low Confidence",
+            confidence: r.confidence || 0,
+            date: r.timestamp?.split(" ")[0] || "Recent",
+            thumb: r.thumbnail && r.consent_photo_saved
+              ? `data:image/jpeg;base64,${r.thumbnail}`
+              : null,
+          }));
+          setHistoryItems(formatted);
+        } else {
+          setHistoryItems([]);
+        }
+      })
+      .catch(() => {});
   }, [user]);
+
+  useEffect(() => {
+    loadRecentHistory();
+  }, [loadRecentHistory]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   // Handle image upload & automatic disease detection
   const handleFileChange = async (file) => {
     if (!file) return;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
     const localUrl = URL.createObjectURL(file);
     setPreviewUrl(localUrl);
@@ -91,7 +84,7 @@ export default function Dashboard() {
     try {
       const fd = new FormData();
       fd.append("image", file);
-      fd.append("consent_photo", "true");
+      fd.append("consent_photo", consentPhoto.toString());
       const { data } = await analyzeLeaf(fd);
       setResult(data);
 
@@ -109,21 +102,38 @@ export default function Dashboard() {
             console.warn("Could not fetch condition KB:", err);
           })
           .finally(() => setLoadingKB(false));
+
+        toast.success(
+          data.status === "possible"
+            ? t("status_possible_title", "Possible Condition (Moderate Confidence)")
+            : t("status_confident_title", "Condition Detected")
+        );
+      } else if (data.status === "retake_no_leaf") {
+        toast(t("status_retake_badge", "No Clear Leaf Detected"), { icon: "⚠️" });
+      } else {
+        toast(t("status_inconclusive_badge", "Inconclusive Detection"), { icon: "⚠️" });
       }
 
-      toast.success(t("status_confident_title", "Disease detection complete!"));
+      if (user) {
+        loadRecentHistory();
+      }
     } catch (err) {
-      toast.error(t("msg_analyzing", "Analysis failed. Please try again."));
+      toast.error(
+        err?.response?.data?.error ||
+          t("msg_analysis_failed", "Analysis failed. Please try again.")
+      );
     } finally {
       setAnalyzing(false);
     }
   };
 
   const handleResetAnalysis = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(null);
     setPreviewUrl(null);
     setResult(null);
     setConditionKB(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const userName = user?.username || "AloeMithra";
@@ -344,6 +354,16 @@ export default function Dashboard() {
               onChange={(e) => handleFileChange(e.target.files[0])}
             />
 
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: "0.78rem", color: "var(--text-muted)", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={consentPhoto}
+                onChange={(e) => setConsentPhoto(e.target.checked)}
+                style={{ accentColor: "var(--primary-dark)" }}
+              />
+              <span>🛡️ {t("consent_checkbox_label", "Save my photo in my history")}</span>
+            </label>
+
             {previewUrl && (
               <button
                 type="button"
@@ -388,15 +408,17 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                <div style={{ marginTop: "auto" }}>
-                  <button
-                    onClick={() => treatmentSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
-                    className="btn-pill-secondary"
-                    style={{ width: "100%", justifyContent: "center", fontSize: "0.82rem", padding: "0.5rem" }}
-                  >
-                    {t("dash_view_gradcam", "View Grad-CAM Result →")}
-                  </button>
-                </div>
+                {(result.status === "confident" || result.status === "possible") && (
+                  <div style={{ marginTop: "auto" }}>
+                    <button
+                      onClick={() => treatmentSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
+                      className="btn-pill-secondary"
+                      style={{ width: "100%", justifyContent: "center", fontSize: "0.82rem", padding: "0.5rem" }}
+                    >
+                      {t("dash_view_gradcam", "View Care Guidance →")}
+                    </button>
+                  </div>
+                )}
               </>
             ) : (
               <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "1rem" }}>
@@ -574,7 +596,7 @@ export default function Dashboard() {
         {/* Low confidence inconclusive message */}
         {result && result.status === "retake_low_confidence" && (
           <div className="card" style={{ borderLeft: "5px solid var(--warning)", marginBottom: "1.4rem" }}>
-            <span className="pill pill-warning">⚠️ {t("status_possible_title", "Low Confidence Detection")}</span>
+            <span className="pill pill-warning">⚠️ {t("status_inconclusive_badge", "Inconclusive Detection")}</span>
             <p style={{ marginTop: 8, fontSize: "0.92rem", fontWeight: 600 }}>
               {t("status_retake_low_conf", "The prediction confidence is low. Please upload a clearer image or consult an agricultural expert before applying treatment.")}
             </p>
@@ -584,7 +606,7 @@ export default function Dashboard() {
         {/* No leaf detected message */}
         {result && result.status === "retake_no_leaf" && (
           <div className="card" style={{ borderLeft: "5px solid var(--danger)", marginBottom: "1.4rem" }}>
-            <span className="pill pill-retake">⚠️ {t("status_retake_no_leaf", "No Clear Leaf Detected")}</span>
+            <span className="pill pill-retake">⚠️ {t("status_retake_badge", "No Clear Leaf Detected")}</span>
             <p style={{ marginTop: 8, fontSize: "0.92rem", fontWeight: 600 }}>
               {t("status_retake_no_leaf", "Please retake the photo: one single leaf, plain dark background, bright even lighting, and sharp focus.")}
             </p>
@@ -610,24 +632,39 @@ export default function Dashboard() {
             </div>
 
             <div className="history-cards-row">
-              {historyItems.map((item) => (
-                <div key={item.id} className="history-mini-item">
-                  <div className="history-mini-thumb">
-                    <img src={item.thumb} alt={item.condition} />
+              {(() => {
+                const q = searchQuery.trim().toLowerCase();
+                const filtered = q
+                  ? historyItems.filter((item) => item.condition.toLowerCase().includes(q))
+                  : historyItems;
+                if (filtered.length === 0) {
+                  return (
+                    <p style={{ gridColumn: "1 / -1", fontSize: "0.82rem", color: "var(--text-muted)", padding: "0.6rem 0" }}>
+                      {user
+                        ? t("dash_empty_history", "No saved detections yet. Upload a leaf above to track your plant history.")
+                        : t("history_guest_notice", "Tip: Sign in to your account to automatically save your analysis results to your personal history.")}
+                    </p>
+                  );
+                }
+                return filtered.map((item) => (
+                  <div key={item.id} className="history-mini-item">
+                    <div className="history-mini-thumb">
+                      {item.thumb ? <img src={item.thumb} alt={item.condition} /> : "🌿"}
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: "0.82rem", color: "var(--primary-dark)", display: "block" }}>
+                        {item.condition}
+                      </strong>
+                      <span style={{ fontSize: "0.72rem", color: "#2e7d32", fontWeight: 700 }}>
+                        ({(item.confidence * 100).toFixed(1)}%)
+                      </span>
+                      <span style={{ fontSize: "0.7rem", color: "var(--text-muted)", display: "block" }}>
+                        {item.date}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <strong style={{ fontSize: "0.82rem", color: "var(--primary-dark)", display: "block" }}>
-                      {item.condition}
-                    </strong>
-                    <span style={{ fontSize: "0.72rem", color: "#2e7d32", fontWeight: 700 }}>
-                      ({(item.confidence * 100).toFixed(1)}%)
-                    </span>
-                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)", display: "block" }}>
-                      {item.date}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           </div>
 

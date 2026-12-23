@@ -1,11 +1,20 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import LandingHero from "../components/LandingHero";
 import { LogoIcon } from "../components/Illustrations";
 
 export default function Home() {
   const { t } = useApp();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === "#features") {
+      setTimeout(() => {
+        document.getElementById("features")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    }
+  }, [location.hash]);
 
   const FEATURES = [
     {

@@ -17,6 +17,11 @@ export default function SignIn({ initialSignUp = false }) {
   const [authLang, setAuthLang] = useState(lang || "en");
   const [loading, setLoading] = useState(false);
 
+  // Sync initialSignUp when route changes between /signin and /signup
+  useEffect(() => {
+    setIsSignUp(initialSignUp);
+  }, [initialSignUp]);
+
   // Sync authLang when app lang changes
   useEffect(() => {
     setAuthLang(lang || "en");
