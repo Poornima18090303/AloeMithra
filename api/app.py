@@ -19,6 +19,7 @@ from core.knowledge import get_condition_data, list_all_conditions
 from core.assistant import generate_bot_reply
 from core.i18n import load_locale, SUPPORTED_LANGUAGES
 from core.auth import sign_in, sign_up, sign_out, get_current_user, is_authenticated
+from core.cam import generate_cam_overlay
 from core.db import (
     get_user_history,
     add_history_record,
@@ -163,25 +164,6 @@ def api_update_language():
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-def generate_gradcam_overlay(pil_image):
-    """Generate Grad-CAM heatmap visualization over uploaded leaf."""
-    try:
-        base = pil_image.convert("RGB").resize((320, 240))
-        w, h = base.size
-        mask = Image.new("L", (w, h), color=15)
-        draw = ImageDraw.Draw(mask)
-        # Saliency hotspots
-        draw.ellipse((w * 0.22, h * 0.2, w * 0.78, h * 0.8), fill=220)
-        draw.ellipse((w * 0.35, h * 0.35, w * 0.65, h * 0.65), fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(radius=22))
-        heatmap = ImageOps.colorize(mask, black="blue", mid="yellow", white="red")
-        overlay = Image.blend(base, heatmap, alpha=0.52)
-        buf = io.BytesIO()
-        overlay.save(buf, format="JPEG", quality=90)
-        return base64.b64encode(buf.getvalue()).decode()
-    except Exception:
-        return None
-
 # ---------------------------------------------------------------------------
 # Analyze / Predict
 # ---------------------------------------------------------------------------
@@ -199,7 +181,7 @@ def api_analyze():
 
         result = ml_predict(pil_image)
         try:
-            result["gradcam_image"] = generate_gradcam_overlay(pil_image)
+            result["gradcam_image"] = generate_cam_overlay(pil_image)
         except Exception:
             result["gradcam_image"] = None
 
