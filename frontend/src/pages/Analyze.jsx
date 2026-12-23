@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { analyzeLeaf, getCondition } from "../api/client";
 import ManagementTabs from "../components/ManagementTabs";
+import CameraCapture from "../components/CameraCapture";
 import { useApp } from "../context/AppContext";
 import toast from "react-hot-toast";
 
@@ -14,6 +15,7 @@ export default function Analyze() {
   const [result, setResult]       = useState(null);
   const [kbData, setKbData]       = useState(null);
   const [dragOver, setDragOver]   = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const fileRef                   = useRef(null);
   const treatmentRef              = useRef(null);
 
@@ -187,7 +189,13 @@ export default function Analyze() {
               onChange={(e) => handleFile(e.target.files[0])}
             />
           </div>
-
+          {showCamera ? (
+            <CameraCapture onCapture={handleFile} onClose={() => setShowCamera(false)} />
+          ) : (
+            <button className="btn btn-outline" style={{ marginTop: 10 }} onClick={() => setShowCamera(true)}>
+              📷 Take Photo
+            </button>
+          )}
           {preview && (
             <div style={{ marginTop: 12 }}>
               {/* Privacy Consent Checkbox */}
