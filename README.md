@@ -274,7 +274,7 @@ The React and Flask application is the primary deployed interface. Streamlit fil
 
 ## Team and Project Information
 
-- **Team:** P Pramod Rao, Poornima, Rashmitha
+- **Team:** P Pramod Rao, Poornima, Rashmitha, Umesh
 - **Program:** B.E. in Artificial Intelligence & Machine Learning
 - **University:** Visvesvaraya Technological University (VTU)
 - **College:** SMVITM, Bantakal
